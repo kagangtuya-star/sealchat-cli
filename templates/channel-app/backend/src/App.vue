@@ -32,9 +32,8 @@ onMounted(async () => {
     client = await SealChatEmbed.connect()
     status.value = 'connected'
     await refresh()
-    client.events.on('counter.updated', (event: any) => {
-      const payload = event?.payload || {}
-      if (typeof payload.count === 'number') {
+    client.events.on('counter.updated', (payload: any) => {
+      if (typeof payload?.count === 'number') {
         count.value = payload.count
         updatedBy.value = payload.updatedBy || '-'
       }
