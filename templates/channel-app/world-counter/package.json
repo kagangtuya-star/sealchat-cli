@@ -1,0 +1,14 @@
+{
+  "name": "sealchat-app-world-counter",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "sealchat app dev .",
+    "validate": "sealchat app validate .",
+    "test": "sealchat app test .",
+    "build": "sealchat app build .",
+    "pack": "sealchat app pack .",
+    "deploy": "sealchat app deploy ."
+  }
+}

@@ -1,0 +1,41 @@
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, sans-serif;
+  background: #14161c;
+  color: #f3f4f6;
+}
+.panel {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.meta {
+  margin: 0;
+  font-size: 13px;
+  color: #9ca3af;
+}
+.count {
+  font-size: 40px;
+  font-weight: 700;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+}
+button {
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid #374151;
+  background: #1f2937;
+  color: #f9fafb;
+  cursor: pointer;
+}
+button:hover {
+  background: #374151;
+}
+.error {
+  margin: 0;
+  color: #f87171;
+  font-size: 13px;
+}

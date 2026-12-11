@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "kind": "sealchat-channel-app",
+  "id": "sealchat.example.reverse-backend",
+  "name": "共享后端回显",
+  "version": "0.1.0",
+  "frontend": { "entry": "frontend/index.html", "capabilities": ["backend.call"] },
+  "backend": { "entry": "backend/worker.js", "capabilities": ["net.fetch", "platform.reverse"] }
+}

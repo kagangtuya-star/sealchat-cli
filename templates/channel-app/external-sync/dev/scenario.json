@@ -1,0 +1,17 @@
+{
+  "comment": "Dev Host fixture: fake users only, no real tokens. The dev host does not run the external gateway; use the contract test or a real SealChat for REST/WS.",
+  "worlds": [
+    {
+      "id": "W",
+      "name": "Dev World",
+      "channels": [{ "id": "C1", "name": "大厅" }, { "id": "C2", "name": "副本" }],
+      "roles": { "alice": "owner", "bob": "member" },
+      "apps": [{ "manifest": "manifest.json", "approve": "all", "instances": [{ "id": "sync", "scope": "world" }] }]
+    }
+  ],
+  "users": { "alice": "Alice", "bob": "Bob" },
+  "clients": [
+    { "id": "alice", "userId": "alice", "worldId": "W", "channelId": "C1" },
+    { "id": "bob", "userId": "bob", "worldId": "W", "channelId": "C2" }
+  ]
+}

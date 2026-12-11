@@ -1,0 +1,36 @@
+{
+  "cases": [
+    {
+      "name": "initial counter is zero",
+      "client": "alice",
+      "action": "backend.call",
+      "method": "counter.get",
+      "params": {},
+      "expectEquals": { "count": 0, "updatedBy": "" }
+    },
+    {
+      "name": "alice increments counter by 2",
+      "client": "alice",
+      "action": "backend.call",
+      "method": "counter.add",
+      "params": { "delta": 2 },
+      "expectEquals": { "count": 2, "updatedBy": "alice" }
+    },
+    {
+      "name": "bob sees updated counter",
+      "client": "bob",
+      "action": "backend.call",
+      "method": "counter.get",
+      "params": {},
+      "expectEquals": { "count": 2, "updatedBy": "alice" }
+    },
+    {
+      "name": "invalid delta rejected",
+      "client": "alice",
+      "action": "backend.call",
+      "method": "counter.add",
+      "params": { "delta": 9999 },
+      "expectErrorCode": "INVALID_PARAMS"
+    }
+  ]
+}

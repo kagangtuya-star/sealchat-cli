@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>External sync browser client</title>
+    <style>
+      body { margin: 0; padding: 16px; font: 14px/1.5 system-ui, sans-serif; }
+      form { display: grid; gap: 8px; max-width: 480px; }
+      label { display: grid; gap: 2px; }
+      input { font: inherit; padding: 4px 6px; }
+      pre { white-space: pre-wrap; word-break: break-word; background: #f6f8fa; padding: 8px; }
+    </style>
+  </head>
+  <body>
+    <!-- Serve this file over http(s) next to browser-client.mjs. The token is
+         typed here and sent only in the first WebSocket frame. -->
+    <form id="form">
+      <label>SealChat 地址 <input name="base" placeholder="https://chat.example.com" required /></label>
+      <label>worldAppId <input name="worldAppId" required /></label>
+      <label>instanceId <input name="instanceId" required /></label>
+      <label>channelId（世界实例可选） <input name="channelId" /></label>
+      <label>Token <input name="token" type="password" autocomplete="off" required /></label>
+      <label>状态文本 <input name="text" value="browser" /></label>
+      <button type="submit">连接并写入</button>
+    </form>
+    <pre id="log"></pre>
+    <script type="module">
+      import { runExternalSync } from './browser-client.mjs'
+      const log = document.getElementById('log')
+      document.getElementById('form').addEventListener('submit', async (event) => {
+        event.preventDefault()
+        const data = Object.fromEntries(new FormData(event.target))
+        log.textContent = 'connecting…'
+        try {
+          log.textContent = JSON.stringify(await runExternalSync(data, data.text), null, 2)
+        } catch (error) {
+          log.textContent = `${error.message}`
+        }
+      })
+    </script>
+  </body>
+</html>

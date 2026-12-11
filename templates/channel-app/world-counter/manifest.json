@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "kind": "sealchat-channel-app",
+  "id": "sealchat.example.world-counter",
+  "name": "世界计数器",
+  "version": "0.1.0",
+  "frontend": { "entry": "frontend/index.html", "capabilities": ["backend.call"] },
+  "backend": { "entry": "backend/worker.js", "capabilities": ["net.fetch", "platform.reverse"] }
+}

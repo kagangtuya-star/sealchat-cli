@@ -1,0 +1,9 @@
+body { margin: 0; font: 14px/1.5 system-ui, sans-serif; color: #1f2328; background: #fff; }
+main { padding: 16px; }
+h1 { margin: 0 0 8px; font-size: 16px; }
+#text { font-size: 20px; font-weight: 600; word-break: break-word; }
+.meta, #status { color: #57606a; }
+@media (prefers-color-scheme: dark) {
+  body { color: #e6edf3; background: #0d1117; }
+  .meta, #status { color: #8b949e; }
+}

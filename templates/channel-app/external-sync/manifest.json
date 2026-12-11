@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "kind": "sealchat-channel-app",
+  "id": "sealchat.example.external-sync",
+  "name": "External sync board",
+  "version": "0.1.0",
+  "frontend": {
+    "entry": "frontend/index.html",
+    "capabilities": ["context.read", "storage.read"]
+  },
+  "backend": {
+    "entry": "backend/worker.js",
+    "capabilities": ["storage.read", "storage.write", "messages.send", "external.rest", "external.ws"]
+  }
+}

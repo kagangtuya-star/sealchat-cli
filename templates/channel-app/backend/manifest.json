@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "kind": "sealchat-channel-app",
+  "id": "sealchat.example.backend",
+  "name": "Full-stack Counter",
+  "version": "0.1.0",
+  "frontend": {
+    "entry": "frontend/index.html",
+    "capabilities": ["context.read", "storage.read", "events.subscribe", "backend.call"]
+  },
+  "backend": {
+    "entry": "backend/worker.js",
+    "defaultScope": "channel",
+    "activation": "on-demand",
+    "subscriptions": [],
+    "capabilities": ["storage.read", "storage.write", "events.publish"]
+  }
+}

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.sealchat-cache/
+.env
+.env.local
+.env.secrets
+.env.*.local
+*.log
+.DS_Store
+Thumbs.db

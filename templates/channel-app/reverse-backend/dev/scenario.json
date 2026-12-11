@@ -1,0 +1,11 @@
+{
+  "users": { "alice": "Alice", "bob": "Bob" },
+  "worlds": [
+    { "id": "A", "channels": [{ "id": "CA" }], "roles": { "alice": "owner" }, "apps": [{ "templateRef": "platform:dev", "manifest": "manifest.json", "approve": "all", "instances": [{ "id": "IA", "scope": "world" }] }] },
+    { "id": "B", "channels": [{ "id": "CB" }], "roles": { "bob": "owner" }, "apps": [{ "templateRef": "platform:dev", "manifest": "manifest.json", "approve": "all", "instances": [{ "id": "IB", "scope": "world" }] }] }
+  ],
+  "clients": [
+    { "id": "alice", "userId": "alice", "worldId": "A", "channelId": "CA" },
+    { "id": "bob", "userId": "bob", "worldId": "B", "channelId": "CB" }
+  ]
+}
