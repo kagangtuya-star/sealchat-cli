@@ -177,7 +177,7 @@ test('End-to-end CLI: init workspace, docs discovery, app create/test/pack, auth
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sealchat-cli-e2e-'))
   const configDir = path.join(tmpRoot, '.sealchat-home')
   const wsDir = path.join(tmpRoot, 'my-workspace')
-  const env = { SEALCHAT_CONFIG_DIR: configDir, SEALCHAT_URL: '', SEALCHAT_MCP_KEY: '' }
+  const env = { SEALCHAT_CONFIG_DIR: configDir, SEALCHAT_URL: '', SEALCHAT_MCP_KEY: '', SEALCHAT_TOKEN: '' }
 
   try {
     // 1. init workspace
@@ -228,10 +228,46 @@ test('End-to-end CLI: init workspace, docs discovery, app create/test/pack, auth
     assert.equal(loginRes.status, 0, loginRes.stderr)
     assert.equal(JSON.parse(loginRes.stdout).ok, true)
 
+    // auth login also supports --token, --token-stdin, --token-env, and SEALCHAT_TOKEN
+    const loginTokenDirect = await runCli(
+      ['auth', 'login', '--url', mock.url, '--profile', 'tok-direct', '--token', 'sc_mcp_dev.topsecret', '--no-default', '--json'],
+      { cwd: wsDir, env },
+    )
+    assert.equal(loginTokenDirect.status, 0, loginTokenDirect.stderr)
+    assert.equal(JSON.parse(loginTokenDirect.stdout).profile, 'tok-direct')
+
+    const loginTokenStdin = await runCli(
+      ['auth', 'login', '--url', mock.url, '--profile', 'tok-stdin', '--token-stdin', '--no-default', '--json'],
+      { cwd: wsDir, env, input: 'sc_mcp_dev.topsecret\n' },
+    )
+    assert.equal(loginTokenStdin.status, 0, loginTokenStdin.stderr)
+    assert.equal(JSON.parse(loginTokenStdin.stdout).profile, 'tok-stdin')
+
+    const loginTokenEnv = await runCli(
+      ['auth', 'login', '--url', mock.url, '--profile', 'tok-env', '--token-env', 'CUSTOM_SC_TOKEN', '--no-default', '--json'],
+      { cwd: wsDir, env: { ...env, CUSTOM_SC_TOKEN: 'sc_mcp_dev.topsecret' } },
+    )
+    assert.equal(loginTokenEnv.status, 0, loginTokenEnv.stderr)
+    assert.equal(JSON.parse(loginTokenEnv.stdout).profile, 'tok-env')
+
+    const statusWithToken = await runCli(
+      ['auth', 'status', '--url', mock.url, '--token', 'sc_mcp_dev.topsecret', '--json'],
+      { cwd: wsDir, env },
+    )
+    assert.equal(statusWithToken.status, 0, statusWithToken.stderr)
+    assert.equal(JSON.parse(statusWithToken.stdout).source, 'flag')
+
+    const worldsWithToken = await runCli(
+      ['worlds', '--url', mock.url, '--token', 'sc_mcp_dev.topsecret', '--json'],
+      { cwd: tmpRoot, env: { ...env, SEALCHAT_CONFIG_DIR: path.join(tmpRoot, '.empty-cfg') } },
+    )
+    assert.equal(worldsWithToken.status, 0, worldsWithToken.stderr)
+    assert.equal(JSON.parse(worldsWithToken.stdout).items[0].id, 'W1')
+
     // Missing explicit profile gives targeted error
     const missingProfileRes = await runCli(['worlds', '--profile', 'ghost', '--json'], { cwd: wsDir, env })
     assert.notEqual(missingProfileRes.status, 0)
-    assert.match(JSON.parse(missingProfileRes.stderr).error.message, /Auth profile "ghost" not found.*Available profiles: live/)
+    assert.match(JSON.parse(missingProfileRes.stderr).error.message, /Auth profile "ghost" not found.*Available profiles: .*live/)
 
     // 6. mcp tools + schema --op branch + upload profile disambiguation
     const schemaRes = await runCli(['mcp', 'schema', 'channel_app_manage', '--op', 'world_install', '--json'], { cwd: wsDir, env })

@@ -45,7 +45,7 @@ export function createClientFromFlags(
     getStringFlag(flags, 'auth-profile') || (options?.ignoreProfileFlag ? undefined : getStringFlag(flags, 'profile'))
   const conn = resolveConnection({
     url: getStringFlag(flags, 'url'),
-    apiKey: getStringFlag(flags, 'key'),
+    apiKey: getStringFlag(flags, 'key', 'token'),
     profile: authProfile,
   })
   return {

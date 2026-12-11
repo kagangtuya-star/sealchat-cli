@@ -160,9 +160,11 @@ test('redactText masks all SealChat token formats and profile storage resolves s
   const prevDir = process.env.SEALCHAT_CONFIG_DIR
   const prevUrl = process.env.SEALCHAT_URL
   const prevKey = process.env.SEALCHAT_MCP_KEY
+  const prevToken = process.env.SEALCHAT_TOKEN
   process.env.SEALCHAT_CONFIG_DIR = tmpCfg
   delete process.env.SEALCHAT_URL
   delete process.env.SEALCHAT_MCP_KEY
+  delete process.env.SEALCHAT_TOKEN
   try {
     saveAuthProfile('staging', 'https://staging.example/mcp', 'sc_mcp_test.secretval')
     const conn = resolveConnection({ profile: 'staging', cwd: tmpCfg })
@@ -178,6 +180,31 @@ test('redactText masks all SealChat token formats and profile storage resolves s
     assert.equal(fallbackConn.profile, 'staging')
     assert.equal(fallbackConn.source, 'profile:staging')
 
+    // SEALCHAT_TOKEN works as env fallback while SEALCHAT_MCP_KEY keeps higher precedence
+    process.env.SEALCHAT_TOKEN = 'sc_mcp_env.tokenval'
+    const tokenEnvConn = resolveConnection({ cwd: ws })
+    assert.equal(tokenEnvConn.apiKey, 'sc_mcp_env.tokenval')
+    assert.equal(tokenEnvConn.source, 'env')
+
+    process.env.SEALCHAT_MCP_KEY = 'sc_mcp_env.keyval'
+    const keyEnvConn = resolveConnection({ cwd: ws })
+    assert.equal(keyEnvConn.apiKey, 'sc_mcp_env.keyval')
+    assert.equal(keyEnvConn.source, 'env')
+    delete process.env.SEALCHAT_MCP_KEY
+    delete process.env.SEALCHAT_TOKEN
+
+    // .env.local supports SEALCHAT_TOKEN fallback
+    const dotenvWs = path.join(tmpCfg, 'dotenv-ws')
+    fs.mkdirSync(dotenvWs, { recursive: true })
+    fs.writeFileSync(
+      path.join(dotenvWs, '.env.local'),
+      'SEALCHAT_URL=https://dotenv.example\nSEALCHAT_TOKEN=sc_mcp_dotenv.tokenval\n',
+    )
+    const dotenvConn = resolveConnection({ cwd: dotenvWs })
+    assert.equal(dotenvConn.url, 'https://dotenv.example')
+    assert.equal(dotenvConn.apiKey, 'sc_mcp_dotenv.tokenval')
+    assert.equal(dotenvConn.source, '.env.local')
+
     // Explicit nonexistent profile produces a targeted error naming the profile & available options
     assert.throws(
       () => resolveConnection({ profile: 'nonexistent', cwd: ws }),
@@ -188,6 +215,7 @@ test('redactText masks all SealChat token formats and profile storage resolves s
     else process.env.SEALCHAT_CONFIG_DIR = prevDir
     if (prevUrl !== undefined) process.env.SEALCHAT_URL = prevUrl
     if (prevKey !== undefined) process.env.SEALCHAT_MCP_KEY = prevKey
+    if (prevToken !== undefined) process.env.SEALCHAT_TOKEN = prevToken
     fs.rmSync(tmpCfg, { recursive: true, force: true })
   }
 })

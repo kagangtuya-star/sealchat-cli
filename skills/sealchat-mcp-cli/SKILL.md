@@ -20,11 +20,15 @@ SealChat exposes 47 MCP tools across 30 scopes. Calling them through `@sealchat/
 # Check active connection & authorized scopes
 npx @sealchat/cli auth status --json
 
-# Login interactively (or pipe key via stdin in CI/scripts)
-echo "$SEALCHAT_MCP_KEY" | npx @sealchat/cli auth login --url https://chat.example --key-stdin
+# Login with a token directly, or pipe via stdin / env var in CI/scripts
+# (--key / --key-stdin / --key-env are supported aliases)
+npx @sealchat/cli auth login --url https://chat.example --token sc_mcp_<publicId>.<secret>
+echo "$SEALCHAT_TOKEN" | npx @sealchat/cli auth login --url https://chat.example --token-stdin
+npx @sealchat/cli auth login --url https://chat.example --token-env SEALCHAT_TOKEN
 
-# Or use environment variables (never commit .env.local):
+# Or use environment variables (never commit .env.local; SEALCHAT_MCP_KEY takes precedence over SEALCHAT_TOKEN):
 # SEALCHAT_URL=https://chat.example
+# SEALCHAT_TOKEN=sc_mcp_<publicId>.<secret>
 # SEALCHAT_MCP_KEY=sc_mcp_<publicId>.<secret>
 ```
 

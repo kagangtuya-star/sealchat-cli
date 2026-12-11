@@ -14,7 +14,7 @@ import { printOutput } from '../output'
 const USAGE = `sealchat auth <command>
 
 Commands:
-  login    Save and verify a SealChat MCP Personal API Key in ~/.sealchat/credentials.json
+  login    Save and verify a SealChat MCP token / Personal API Key in ~/.sealchat/credentials.json
   status   Show active resolved connection and verify it against the server
   list     List saved auth profiles (keys masked)
   logout   Remove a saved auth profile
@@ -22,8 +22,9 @@ Commands:
 Options:
   --url <https://chat.example>   SealChat base URL (or /mcp URL)
   --profile <name>               Profile name (default: "default")
-  --key-stdin                    Read MCP API key from stdin (recommended for scripts/CI)
-  --key-env <VAR>                Read MCP API key from an environment variable
+  --token <token>                MCP token / API key directly (alias: --key; prefer stdin/env in scripts)
+  --token-stdin                  Read MCP token / API key from stdin (alias: --key-stdin; recommended for scripts/CI)
+  --token-env <VAR>              Read MCP token / API key from an environment variable (alias: --key-env)
   --no-default                   Do not set this profile as default
   --json                         Output JSON`
 
@@ -63,20 +64,22 @@ export async function runAuthCommand(parsed: ParsedArgs): Promise<void> {
       }
       if (!url) throw new Error('Missing --url (e.g. --url https://chat.example)')
 
-      let apiKey = getStringFlag(parsed.flags, 'key')
-      const keyEnv = getStringFlag(parsed.flags, 'key-env')
-      if (!apiKey && keyEnv) apiKey = process.env[keyEnv]
-      if (!apiKey && getBoolFlag(parsed.flags, 'key-stdin')) {
+      let apiKey = getStringFlag(parsed.flags, 'key', 'token')?.trim()
+      const keyEnv = getStringFlag(parsed.flags, 'key-env', 'token-env')
+      if (!apiKey && keyEnv) apiKey = process.env[keyEnv]?.trim()
+      if (!apiKey && getBoolFlag(parsed.flags, 'key-stdin', 'token-stdin')) {
         apiKey = await readSecretFromStdin()
       }
-      if (!apiKey && process.env.SEALCHAT_MCP_KEY) {
-        apiKey = process.env.SEALCHAT_MCP_KEY
+      if (!apiKey) {
+        apiKey = process.env.SEALCHAT_MCP_KEY?.trim() || process.env.SEALCHAT_TOKEN?.trim()
       }
       if (!apiKey && process.stdin.isTTY) {
-        apiKey = await promptLine('SealChat MCP API Key (sc_mcp_...): ')
+        apiKey = await promptLine('SealChat MCP Token / API Key (sc_mcp_...): ')
       }
       if (!apiKey) {
-        throw new Error('Missing MCP API key. Pass --key-stdin, --key-env SEALCHAT_MCP_KEY, or run interactively.')
+        throw new Error(
+          'Missing MCP token / API key. Pass --token <token>, --token-stdin, --token-env SEALCHAT_MCP_KEY (or --key/--key-stdin/--key-env), or run interactively.',
+        )
       }
 
       const client = new SealChatMCPClient({ url, apiKey })
@@ -137,7 +140,7 @@ export async function runAuthCommand(parsed: ParsedArgs): Promise<void> {
     case 'test': {
       const conn = resolveConnection({
         url: getStringFlag(parsed.flags, 'url'),
-        apiKey: getStringFlag(parsed.flags, 'key'),
+        apiKey: getStringFlag(parsed.flags, 'key', 'token'),
         profile: getStringFlag(parsed.flags, 'profile'),
       })
       const client = new SealChatMCPClient({ url: conn.url, apiKey: conn.apiKey })

@@ -11,8 +11,10 @@ SealChat 开发者工具链、频道应用（Channel App）开发框架、发现
 npx @sealchat/cli init my-sealchat-workspace
 cd my-sealchat-workspace
 
-# 2. 登录并校验 SealChat MCP Personal API Key（安全保存在 ~/.sealchat/credentials.json，不进 Git）
-npx @sealchat/cli auth login --url https://your-sealchat.example
+# 2. 登录并校验 SealChat MCP Token / Personal API Key（安全保存在 ~/.sealchat/credentials.json，不进 Git）
+npx @sealchat/cli auth login --url https://your-sealchat.example --token sc_mcp_xxx.yyy
+# 或在脚本/CI 中通过 stdin / 环境变量传入（同时兼容 --key* 与 SEALCHAT_MCP_KEY）：
+# echo "$SEALCHAT_TOKEN" | npx @sealchat/cli auth login --url https://your-sealchat.example --token-stdin
 
 # 3. 创建一个带 Goja 后端与自动化用例的频道应用
 npx @sealchat/cli app create apps/my-counter --template backend
@@ -38,7 +40,7 @@ npx @sealchat/cli app deploy apps/my-counter \
 | 命令组 | 用途 | 常用示例 |
 | --- | --- | --- |
 | `init` | 初始化 AI 友好开发工作区 | `npx @sealchat/cli init my-ws --with-app demo --template backend` |
-| `auth` | 管理 MCP 凭据与多环境 Profile | `sealchat auth login --url ...` / `sealchat auth status --json` |
+| `auth` | 管理 MCP 凭据与多环境 Profile | `sealchat auth login --url ... --token ...` / `sealchat auth status --json` |
 | `app` | 频道应用全生命周期与一键部署 | `create` / `validate` / `dev` / `test` / `build` / `pack` / `sync-limits` / `deploy` / `publish-template` |
 | `mcp` | 全量 47+ MCP 工具 CLI 封装与文件上传 | `mcp tools` / `mcp schema <tool> --op <op>` / `mcp call <tool>` / `mcp upload <file> --upload-profile channel_app` |
 | `workbench` | 布局频道网格编辑、预设应用与演示控制 | `get` / `catalog` / `export` / `patch` / `apply` / `mode` / `present` |

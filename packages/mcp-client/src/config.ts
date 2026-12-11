@@ -185,7 +185,10 @@ export function resolveConnection(options: ResolveConnectionOptions = {}): Resol
   const profileName = explicitProfileName || store.defaultProfile || 'default'
 
   const profileEntry = store.profiles[profileName]
-  const hasExplicitKey = Boolean(options.apiKey || process.env.SEALCHAT_MCP_KEY || dotenv.SEALCHAT_MCP_KEY)
+  const flagKey = options.apiKey?.trim()
+  const envKey = process.env.SEALCHAT_MCP_KEY?.trim() || process.env.SEALCHAT_TOKEN?.trim()
+  const dotenvKey = dotenv.SEALCHAT_MCP_KEY?.trim() || dotenv.SEALCHAT_TOKEN?.trim()
+  const hasExplicitKey = Boolean(flagKey || envKey || dotenvKey)
   if (explicitProfileName && !profileEntry && !hasExplicitKey) {
     const available = Object.keys(store.profiles)
     const hint = available.length ? ` Available profiles: ${available.join(', ')}.` : ''
@@ -201,17 +204,13 @@ export function resolveConnection(options: ResolveConnectionOptions = {}): Resol
     project?.config.url ||
     profileEntry?.url
 
-  const rawKey =
-    options.apiKey ||
-    process.env.SEALCHAT_MCP_KEY ||
-    dotenv.SEALCHAT_MCP_KEY ||
-    profileEntry?.apiKey
+  const rawKey = flagKey || envKey || dotenvKey || profileEntry?.apiKey
 
-  const source = options.apiKey
+  const source = flagKey
     ? 'flag'
-    : process.env.SEALCHAT_MCP_KEY
+    : envKey
       ? 'env'
-      : dotenv.SEALCHAT_MCP_KEY
+      : dotenvKey
         ? '.env.local'
         : profileEntry
           ? `profile:${profileName}`
@@ -221,7 +220,9 @@ export function resolveConnection(options: ResolveConnectionOptions = {}): Resol
     throw new Error('SealChat server URL is not configured. Run `sealchat auth login --url <url>` or set SEALCHAT_URL.')
   }
   if (!rawKey) {
-    throw new Error('SealChat MCP API key is not configured. Run `sealchat auth login --url <url>` or set SEALCHAT_MCP_KEY.')
+    throw new Error(
+      'SealChat MCP token / API key is not configured. Run `sealchat auth login --url <url> --token <token>` or set SEALCHAT_MCP_KEY / SEALCHAT_TOKEN.',
+    )
   }
 
   return {

@@ -26,8 +26,9 @@ This workspace was initialized by `@sealchat/cli` for AI-friendly SealChat devel
 ## Standard Channel App Loop
 
 ```bash
-# 1. Authenticate once (saved outside git in ~/.sealchat/credentials.json)
-npx @sealchat/cli auth login --url https://your-sealchat.example
+# 1. Authenticate once with your MCP token (saved outside git in ~/.sealchat/credentials.json)
+npx @sealchat/cli auth login --url https://your-sealchat.example --token <sc_mcp_...>
+# Or read from stdin/env in scripts: --token-stdin / --token-env SEALCHAT_TOKEN (aliases: --key / --key-stdin / --key-env)
 
 # 2. Scaffold a new Channel App
 npx @sealchat/cli app create apps/my-app --template backend
