@@ -2,6 +2,14 @@
 
 This repository is both the **`@sealchat/cli`** npm package and an AI-friendly SealChat extension development workspace.
 
+## Check CLI Updates Before Use
+
+- Before the first SealChat CLI command in each task, check the latest published version: `npm view @sealchat/cli@latest version --prefer-online --registry=https://registry.npmjs.org/`. This reads metadata without installing packages.
+- Compare it with the version of the CLI you intend to run (`--version`), and report an available update. For unpinned extension projects, prefer `npx --yes --prefer-online @sealchat/cli@latest <command>` when package downloads are permitted.
+- Respect explicit version pins and dependency-installation restrictions. If the registry is unreachable, report that the update check failed and continue with the available CLI; do not claim it is current.
+- When developing this CLI repository, build and test the local CLI with the maintenance commands below. Checking npm does not replace the local code under test.
+- CLI updates do not refresh previously generated source, Agent Skills, or copied docs. Do not use `init --force` as an update check.
+
 ## Progressive Disclosure Rule (CRITICAL)
 
 **Do NOT read all files under `docs/upstream/` at once** (they exceed 500 KB). Follow a 3-tier on-demand workflow:

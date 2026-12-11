@@ -140,6 +140,13 @@ function writeStandaloneAppAgentGuides(dir: string, appId: string, appName: stri
 
 This is a SealChat Channel App (\`${appId}\`) built with \`@sealchat/cli\`.
 
+## Check CLI Updates Before Use
+
+- Before the first SealChat CLI command in each task, check the latest published version: \`npm view @sealchat/cli@latest version --prefer-online --registry=https://registry.npmjs.org/\`. This reads metadata without installing packages.
+- Compare it with the version of the CLI you intend to run (\`--version\`), and report an available update. Unless the project pins a version, prefer \`npx --yes --prefer-online @sealchat/cli@latest <command>\` when package downloads are permitted, including in place of the unversioned examples below.
+- Respect explicit version pins and dependency-installation restrictions. If the registry is unreachable, report that the update check failed and continue with the available CLI; do not claim it is current.
+- CLI updates do not refresh generated source, Agent Skills, or copied docs. Do not use \`init --force\` as an update check.
+
 ## Progressive Discovery (Do NOT Read All Docs Upfront)
 
 Use the CLI to query only what you need on demand:
