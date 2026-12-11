@@ -57,9 +57,12 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      # prepublishOnly builds the CLI/Dev Host, checks types, and runs all tests.
-      - name: Build, verify, and publish
-        run: npm publish --access public --provenance --tag "$DIST_TAG"
+      # Build before npm publish validates that both CLI bin entries exist.
+      - name: Build and verify
+        run: npm run build && npm run type-check && npm test
+
+      - name: Publish
+        run: npm publish --ignore-scripts --access public --provenance --tag "$DIST_TAG"
         env:
           DIST_TAG: ${{ steps.version.outputs.dist-tag }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

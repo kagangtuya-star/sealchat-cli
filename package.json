@@ -17,8 +17,8 @@
     "registry": "https://registry.npmjs.org/"
   },
   "bin": {
-    "sealchat": "./dist/cli/bin.mjs",
-    "sealchat-cli": "./dist/cli/bin.mjs"
+    "sealchat": "dist/cli/bin.mjs",
+    "sealchat-cli": "dist/cli/bin.mjs"
   },
   "exports": {
     ".": "./dist/cli/index.mjs",

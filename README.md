@@ -86,7 +86,7 @@ npx --yes --prefer-online @sealchat/cli@latest app dev apps/my-app
 
 1. 首次发布前，在仓库 Actions secrets 中配置 `NPM_TOKEN`：使用具备 `@sealchat` 组织包发布权限、允许绕过 2FA 的 npm granular access token。
 2. 在 GitHub 创建并发布 Release，标签采用 `v0.1.0`、`v0.1.1` 等 SemVer 格式。标签必须指向包含发布工作流的提交。
-3. Actions 从标签自动设置 `package.json` 和 `package-lock.json` 的版本，安装锁定依赖，再通过 `prepublishOnly` 完成构建、类型检查、测试和发布，并生成 provenance。版本仅更新于发布任务的工作目录，不会向 `main` 回写版本提交。
+3. Actions 从标签自动设置 `package.json` 和 `package-lock.json` 的版本，安装锁定依赖，完成构建、类型检查和测试后发布，并生成 provenance。构建先于 `npm publish`，确保 npm 校验包信息时 CLI 入口已经存在；发布时用 `--ignore-scripts` 避免重复构建。版本仅更新于发布任务的工作目录，不会向 `main` 回写版本提交。
 4. 正式版发布到 npm `latest`；带预发布后缀（如 `v0.2.0-beta.1`）或标记为 GitHub prerelease 的版本发布到 `next`，不会替换 `latest`。已发布的 npm 版本不可重复发布，下一次 Release 应使用新版本。
 
 首次发布后，也可在 npm 包 Settings → Trusted publishing 配置 GitHub Actions：owner 为 `kagangtuya-star`，repository 为 `sealchat-cli`，workflow filename 为 `publish.yml`，不填写 environment，并允许直接 `npm publish`。配置完成后可删除 `NPM_TOKEN` secret；工作流已授予 OIDC 所需的 `id-token: write` 权限，并使用支持 trusted publishing 的 Node.js 24 / npm 11。
