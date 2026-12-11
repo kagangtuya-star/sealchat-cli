@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.sealchat-cache/
+.env
+.env.local
+.env.*.local
+*.tgz
+*.log
+__pycache__/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,63 @@
+{
+  "name": "@sealchat/cli",
+  "version": "0.1.0",
+  "description": "SealChat developer toolkit, Channel App framework, progressive-disclosure docs & skills, and MCP CLI wrapper for AI-friendly workflows.",
+  "license": "MIT",
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "sealchat": "./dist/cli/bin.mjs",
+    "sealchat-cli": "./dist/cli/bin.mjs"
+  },
+  "exports": {
+    ".": "./dist/cli/index.mjs",
+    "./sdk": "./packages/sdk/src/index.ts",
+    "./manifest-schema": "./packages/sdk/schema/manifest-v1.schema.json"
+  },
+  "files": [
+    "dist/cli/bin.mjs",
+    "dist/cli/index.mjs",
+    "dist/dev-host/",
+    "packages/sdk/",
+    "templates/",
+    "skills/",
+    "docs/",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "README.md"
+  ],
+  "scripts": {
+    "sync:upstream": "node scripts/sync-from-sealchat.mjs",
+    "build:host": "node scripts/build-dist.mjs --host-only",
+    "build:cli": "node scripts/build-dist.mjs --cli-only",
+    "build": "node scripts/build-dist.mjs",
+    "type-check": "tsc --noEmit",
+    "test": "node scripts/run-tests.mjs",
+    "prepublishOnly": "npm run build && npm run type-check && npm test"
+  },
+  "dependencies": {
+    "@vitejs/plugin-vue": "^5.1.4",
+    "esbuild": "^0.21.5",
+    "fflate": "^0.8.3",
+    "three": "0.185.1",
+    "vite": "^5.4.10",
+    "vue": "^3.4.38"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.3"
+  },
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "keywords": [
+    "sealchat",
+    "trpg",
+    "channel-app",
+    "mcp",
+    "cli",
+    "ai-agent"
+  ]
+}

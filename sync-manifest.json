@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 1,
+  "defaultUpstream": "../sealchat",
+  "githubRepo": "sealdice/sealchat",
+  "githubRef": "main",
+  "packages": [
+    { "from": "tools/channel-app/packages/sdk", "to": "packages/sdk" },
+    { "from": "tools/channel-app/packages/dev-runtime", "to": "packages/dev-runtime" },
+    { "from": "tools/channel-app/packages/dev-host", "to": "packages/dev-host" }
+  ],
+  "templates": [
+    {
+      "id": "basic",
+      "from": "tools/channel-app/templates/basic",
+      "to": "templates/channel-app/basic",
+      "description": "Minimal Vue 3 frontend-only Channel App (shared storage + events + Three.js builtin ready)"
+    },
+    {
+      "id": "external-sync",
+      "from": "tools/channel-app/examples/external-sync",
+      "to": "templates/channel-app/external-sync",
+      "description": "Full-stack Channel App with Goja backend worker + External REST/WS gateway clients"
+    },
+    {
+      "id": "reverse-backend",
+      "from": "tools/channel-app/examples/reverse-backend",
+      "to": "templates/channel-app/reverse-backend",
+      "description": "Platform shared reverse-connected backend Channel App"
+    },
+    {
+      "id": "world-counter",
+      "from": "tools/channel-app/examples/world-counter",
+      "to": "templates/channel-app/world-counter",
+      "description": "Multi-world shared counter Channel App with reverse backend"
+    }
+  ],
+  "skills": [
+    { "id": "log-layout-style-designer", "from": "doc/skills/log-layout-style-designer", "to": "skills/log-layout-style-designer" },
+    { "id": "sealchat-theater-room", "from": "doc/skills/skills sealchat-theater-room", "to": "skills/sealchat-theater-room" },
+    { "id": "sealchat-ui-theme-design", "from": "doc/skills/skills sealchat-ui-theme-design", "to": "skills/sealchat-ui-theme-design" }
+  ],
+  "docs": [
+    {
+      "id": "channel-app-readme",
+      "from": "tools/channel-app/readme.md",
+      "to": "docs/upstream/channel-app-dev-tools.md",
+      "category": "channel-app",
+      "tags": ["channel-app", "dev-host", "cli", "limits", "external", "reverse-backend"],
+      "summary": "频道应用本地调试、打包、后台预算、外部网关与反向连接开发说明。"
+    },
+    {
+      "id": "channel-app-framework",
+      "from": "doc/channel-app-framework.md",
+      "to": "docs/upstream/channel-app-framework.md",
+      "category": "channel-app",
+      "tags": ["channel-app", "manifest", "sdk", "goja", "storage", "three", "architecture"],
+      "summary": "频道应用运行框架完整工程规范：Manifest v1、前后端能力、Goja 执行器、存储与资源边界。"
+    },
+    {
+      "id": "mcp",
+      "from": "doc/mcp.md",
+      "to": "docs/upstream/mcp.md",
+      "category": "mcp",
+      "tags": ["mcp", "pat", "scopes", "upload", "channel-app", "workbench", "search"],
+      "summary": "SealChat 平台 MCP 接入、47 工具与 30 Scopes 权限表、multipart 上传与 CLI 部署闭环示例。"
+    },
+    {
+      "id": "mcp-channel-app-workbench",
+      "from": "doc/mcp-channel-app-workbench.md",
+      "to": "docs/upstream/mcp-channel-app-workbench.md",
+      "category": "mcp",
+      "tags": ["mcp", "channel-app", "workbench", "world_install", "patch_layout", "platform_template"],
+      "summary": "channel_app_read/manage 与 workbench_read/edit 的详细参数规格、错误码与增量布局操作。"
+    },
+    {
+      "id": "channel-workbench",
+      "from": "doc/channel-workbench.md",
+      "to": "docs/upstream/channel-workbench.md",
+      "category": "workbench",
+      "tags": ["workbench", "layout", "grid", "panel", "presentation"],
+      "summary": "频道布局模式（工作台）的数据模型、网格面板与展示控制说明。"
+    },
+    {
+      "id": "theater-mcp",
+      "from": "doc/theater-mcp.md",
+      "to": "docs/upstream/theater-mcp.md",
+      "category": "theater",
+      "tags": ["theater", "mcp", "scene", "capture", "embed"],
+      "summary": "World Theater MCP 读写、场景编排、截图与嵌入事件绑定协议。"
+    },
+    {
+      "id": "theater-dialog-module",
+      "from": "doc/theater-dialog-module-design.md",
+      "to": "docs/upstream/theater-dialog-module-design.md",
+      "category": "theater",
+      "tags": ["theater", "dialog", "portrait", "appearance"],
+      "summary": "小剧场对话框、立绘与角色演出资源规范。"
+    },
+    {
+      "id": "channel-embed-api",
+      "from": "doc/channel-embed-api-developer-guide.md",
+      "to": "docs/upstream/channel-embed-api-developer-guide.md",
+      "category": "extension",
+      "tags": ["embed", "iform", "iframe", "sdk", "storage", "events"],
+      "summary": "Channel Embed API 开发指南：受控 iframe 嵌入应用、权限、存储与事件。"
+    },
+    {
+      "id": "character-sheet-template",
+      "from": "doc/character-sheet-template-development.md",
+      "to": "docs/upstream/character-sheet-template-development.md",
+      "category": "extension",
+      "tags": ["character-sheet", "template", "iframe", "trpg"],
+      "summary": "角色卡模板开发指南：数据流、模板 API、事件约定与调试方式。"
+    },
+    {
+      "id": "ui-customization-package",
+      "from": "doc/ui-customization-package/ui-customization-package-development-guide.md",
+      "to": "docs/upstream/ui-customization-package-development-guide.md",
+      "category": "theme",
+      "tags": ["ui-theme", "css", "skin", "world-skin", "package"],
+      "summary": "UI 自定义包（世界皮肤/平台换肤）CSS/JS 包开发规范。"
+    },
+    {
+      "id": "log-layout-style",
+      "from": "doc/log-layout-style-authoring.md",
+      "to": "docs/upstream/log-layout-style-authoring.md",
+      "category": "theme",
+      "tags": ["log", "style", "css", "zip", "export"],
+      "summary": "LOG 排版样式包开发指南：模板绑定、CSS 白名单与 ZIP 规范。"
+    },
+    {
+      "id": "chat-skin",
+      "from": "doc/chat-skin.md",
+      "to": "docs/upstream/chat-skin.md",
+      "category": "theme",
+      "tags": ["chat-skin", "message", "css", "avatar"],
+      "summary": "聊天装扮（Chat Skin）数据结构、继承与 DOM 约定。"
+    },
+    {
+      "id": "sealchat-connect",
+      "from": "doc/sealchat-connect.md",
+      "to": "docs/upstream/sealchat-connect.md",
+      "category": "integration",
+      "tags": ["connect", "sso", "oauth", "external-site"],
+      "summary": "SealChat Connect：外部独立网站复用 SealChat 登录态接入规范。"
+    },
+    {
+      "id": "sealchat-bridge-api",
+      "from": "doc/sealchat-bridge-api.md",
+      "to": "docs/upstream/sealchat-bridge-api.md",
+      "category": "integration",
+      "tags": ["bridge", "iframe", "external-host"],
+      "summary": "SealChat Bridge API：从外部宿主页面嵌入频道并读取角色与消息流。"
+    },
+    {
+      "id": "sealchat-webhook-api",
+      "from": "doc/sealchat-webhook-api.md",
+      "to": "docs/upstream/sealchat-webhook-api.md",
+      "category": "integration",
+      "tags": ["webhook", "change-feed", "sync"],
+      "summary": "Webhook 外部数据操作 API：Change Feed 与外部消息同步。"
+    },
+    {
+      "id": "bot-interaction",
+      "from": "doc/bot-interaction.md",
+      "to": "docs/upstream/bot-interaction.md",
+      "category": "integration",
+      "tags": ["bot", "interaction", "dice"],
+      "summary": "隐式 BOT Interaction：前端向 Primary BOT 发起临时调用并等待结果。"
+    },
+    {
+      "id": "channel-digest-push",
+      "from": "doc/channel-digest-push.md",
+      "to": "docs/upstream/channel-digest-push.md",
+      "category": "integration",
+      "tags": ["digest", "unread", "push", "bot"],
+      "summary": "频道未读提醒：生成频道/世界摘要并推送或接口拉取。"
+    },
+    {
+      "id": "agent-crawl-guide",
+      "from": "doc/SEALCHAT_AGENT_CRAWL_GUIDE_COMPACT.md",
+      "to": "docs/upstream/agent-crawl-guide.md",
+      "category": "mcp",
+      "tags": ["agent", "crawl", "readonly", "agt"],
+      "summary": "只读 Agent 爬取协议（agt_ 访问链接的 manifest、消息与游标）。"
+    }
+  ]
+}
