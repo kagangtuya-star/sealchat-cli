@@ -39,6 +39,7 @@ function runCli(args: string[], options: { cwd?: string; env?: Record<string, st
 
 function startFullMockSealChat() {
   const events: string[] = []
+  const toolCalls: Array<{ name: string; args: any }> = []
   let layoutRevision = 0
 
   const server = http.createServer(async (req, res) => {
@@ -117,6 +118,7 @@ function startFullMockSealChat() {
       if (rpc.method === 'tools/call') {
         const { name, arguments: args } = rpc.params
         events.push(`tool:${name}:${args?.operation || '-'}`)
+        toolCalls.push({ name, args })
         switch (name) {
           case 'sealchat_me':
             return ok({ userId: 'u_admin', username: 'GM', keyId: 'dev' })
@@ -146,7 +148,7 @@ function startFullMockSealChat() {
           case 'workbench_read':
             return ok({ item: { displayMode: 'chat', layoutRevision, layout: { version: 1, grid: { columns: 24, rows: 12, gap: 8 }, panels: [] } } })
           case 'workbench_edit':
-            if (args?.operation === 'patch_layout' && !args?.dryRun) {
+            if ((args?.operation === 'patch_layout' || args?.operation === 'save_layout') && !args?.dryRun) {
               layoutRevision += 1
             }
             return ok({ ok: true, worldId: args.worldId, channelId: args.channelId, layoutRevision, displayMode: args.displayMode || 'workbench', dryRun: Boolean(args.dryRun) })
@@ -160,12 +162,13 @@ function startFullMockSealChat() {
     res.end('not found')
   })
 
-  return new Promise<{ url: string; events: string[]; close: () => Promise<void> }>((resolve) => {
+  return new Promise<{ url: string; events: string[]; toolCalls: Array<{ name: string; args: any }>; close: () => Promise<void> }>((resolve) => {
     server.listen(0, '127.0.0.1', () => {
       const addr = server.address() as any
       resolve({
         url: `http://127.0.0.1:${addr.port}`,
         events,
+        toolCalls,
         close: () => new Promise<void>((done) => server.close(() => done())),
       })
     })
@@ -304,9 +307,22 @@ test('End-to-end CLI: init workspace, docs discovery, app create/test/pack, auth
     assert.equal(worldsRes.status, 0, worldsRes.stderr)
     assert.equal(JSON.parse(worldsRes.stdout).items[0].id, 'W1')
 
-    // 8. full deploy pipeline with workbench mounting
+    // 8. full deploy pipeline with window options, allow-popout, and workbench mounting
     const deployRes = await runCli(
-      ['app', 'deploy', appDir, '--world', 'W1', '--channel', 'C1', '--scope', 'channel', '--update', '--approve-requested', '--mount-workbench', '--json'],
+      [
+        'app', 'deploy', appDir,
+        '--world', 'W1',
+        '--channel', 'C1',
+        '--scope', 'channel',
+        '--update',
+        '--approve-requested',
+        '--default-width', '960',
+        '--default-height', '640',
+        '--default-floating', 'true',
+        '--allow-popout', 'true',
+        '--mount-workbench',
+        '--json',
+      ],
       { cwd: wsDir, env },
     )
     assert.equal(deployRes.status, 0, `${deployRes.stdout}\n${deployRes.stderr}`)
@@ -315,12 +331,68 @@ test('End-to-end CLI: init workspace, docs discovery, app create/test/pack, auth
     assert.equal(deployJson.worldAppId, 'wa_101')
     assert.equal(deployJson.instanceId, 'inst_202')
     assert.equal(deployJson.workbench.mounted, true)
+    assert.ok(deployJson.instanceUpdate, 'expected instanceUpdate when --allow-popout is set')
     assert.ok(fs.existsSync(path.join(appDir, '.sealchat/deploy-state.json')))
     assert.ok(mock.events.includes('tool:channel_app_read:catalog'))
     assert.ok(mock.events.includes('upload:channel_app'))
     assert.ok(mock.events.includes('tool:channel_app_manage:world_install'))
+    assert.ok(mock.events.includes('tool:channel_app_manage:instance_update'))
     assert.ok(mock.events.includes('tool:workbench_edit:patch_layout'))
     assert.ok(mock.events.includes('tool:workbench_edit:set_mode'))
+
+    const installCall = mock.toolCalls.find((c) => c.name === 'channel_app_manage' && c.args?.operation === 'world_install')
+    assert.equal(installCall?.args?.defaultWidth, 960)
+    assert.equal(installCall?.args?.defaultHeight, 640)
+    assert.equal(installCall?.args?.defaultFloating, true)
+    assert.equal('allowPopout' in (installCall?.args || {}), false)
+    const updateCall = mock.toolCalls.find((c) => c.name === 'channel_app_manage' && c.args?.operation === 'instance_update')
+    assert.deepEqual(updateCall?.args, {
+      operation: 'instance_update',
+      worldId: 'W1',
+      instanceId: 'inst_202',
+      allowPopout: true,
+    })
+
+    // 9. mcp call --input @file.json & clear JSON parse error
+    const callInputPath = path.join(tmpRoot, 'call-input.json')
+    fs.writeFileSync(callInputPath, JSON.stringify({ worldId: 'W1' }))
+    const callAtRes = await runCli(['mcp', 'call', 'channel_list', '--input', `@${callInputPath}`, '--json'], { cwd: wsDir, env })
+    assert.equal(callAtRes.status, 0, callAtRes.stderr)
+    assert.equal(JSON.parse(callAtRes.stdout).data.items[0].id, 'C1')
+
+    const badJsonRes = await runCli(['mcp', 'call', 'channel_list', '--input', '{bad json}', '--json'], { cwd: wsDir, env })
+    assert.notEqual(badJsonRes.status, 0)
+    assert.match(badJsonRes.stderr, /Invalid JSON.*--input-file/)
+
+    // 10. workbench save (--layout @file.json + --layout-file) & present --action reset without --panel-id
+    const layoutPath = path.join(tmpRoot, 'layout.json')
+    const sampleLayout = { version: 1, grid: { columns: 24, rows: 12, gap: 8 }, settings: {}, panels: [] }
+    fs.writeFileSync(layoutPath, JSON.stringify(sampleLayout))
+
+    const saveAtRes = await runCli(
+      ['workbench', 'save', '--world', 'W1', '--channel', 'C1', '--layout', `@${layoutPath}`, '--dry-run', '--json'],
+      { cwd: wsDir, env },
+    )
+    assert.equal(saveAtRes.status, 0, saveAtRes.stderr)
+    assert.equal(JSON.parse(saveAtRes.stdout).dryRun, true)
+
+    const saveFileRes = await runCli(
+      ['workbench', 'save', '--world', 'W1', '--channel', 'C1', '--layout-file', layoutPath, '--expected-revision', '1', '--json'],
+      { cwd: wsDir, env },
+    )
+    assert.equal(saveFileRes.status, 0, saveFileRes.stderr)
+    const saveCall = mock.toolCalls.filter((c) => c.name === 'workbench_edit' && c.args?.operation === 'save_layout').pop()
+    assert.equal(saveCall?.args?.expectedRevision, 1)
+    assert.deepEqual(saveCall?.args?.layout, sampleLayout)
+
+    const presentResetRes = await runCli(
+      ['workbench', 'present', '--world', 'W1', '--channel', 'C1', '--action', 'reset', '--json'],
+      { cwd: wsDir, env },
+    )
+    assert.equal(presentResetRes.status, 0, presentResetRes.stderr)
+    const presentCall = mock.toolCalls.filter((c) => c.name === 'workbench_edit' && c.args?.operation === 'presentation').pop()
+    assert.equal(presentCall?.args?.action, 'reset')
+    assert.equal('panelId' in (presentCall?.args || {}), false)
   } finally {
     await mock.close()
     fs.rmSync(tmpRoot, { recursive: true, force: true })

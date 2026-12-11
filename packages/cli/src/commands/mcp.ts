@@ -19,7 +19,7 @@ Commands:
   discard <uploadId>              Discard an unbound temporary MCP upload
 
 Call input options:
-  --input '<json>'                Inline JSON arguments object
+  --input '<json|@file.json>'     Inline JSON arguments object or @path/to/file.json
   --input-file <path.json>        Load JSON arguments from a file (or "-" for stdin)
   --set key=value                 Set/override argument fields (repeatable, dot-path supported)
   --allow-error                   Do not exit non-zero when tool returns isError=true
@@ -60,6 +60,22 @@ async function readStdinText(): Promise<string> {
     chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
   }
   return Buffer.concat(chunks).toString('utf8')
+}
+
+function parseJsonObjectInput(raw: string, sourceLabel: string): Record<string, any> {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch (err: any) {
+    const detail = err instanceof Error ? err.message : String(err)
+    throw new Error(
+      `Invalid JSON in ${sourceLabel}: ${detail}. Verify JSON syntax (quote keys/strings properly) or load from a file via --input-file <path.json> / --input @<path.json>.`,
+    )
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error(`Expected a JSON object in ${sourceLabel}.`)
+  }
+  return parsed as Record<string, any>
 }
 
 export async function runMcpCommand(parsed: ParsedArgs): Promise<void> {
@@ -157,15 +173,22 @@ export async function runMcpCommand(parsed: ParsedArgs): Promise<void> {
 
     case 'call': {
       const toolName = rest[0]
-      if (!toolName) throw new Error('Usage: sealchat mcp call <toolName> [--input \'{"..."}\' | --input-file f.json | --set k=v]')
+      if (!toolName) throw new Error('Usage: sealchat mcp call <toolName> [--input \'{"..."}\'|@f.json | --input-file f.json | --set k=v]')
       let args: Record<string, any> = {}
       const inputFile = getStringFlag(parsed.flags, 'input-file')
       const inputInline = getStringFlag(parsed.flags, 'input')
       if (inputFile) {
         const raw = inputFile === '-' ? await readStdinText() : fs.readFileSync(path.resolve(inputFile), 'utf8')
-        args = JSON.parse(raw)
+        args = parseJsonObjectInput(raw, inputFile === '-' ? 'stdin (--input-file -)' : `--input-file ${inputFile}`)
       } else if (inputInline) {
-        args = JSON.parse(inputInline)
+        if (inputInline.startsWith('@')) {
+          const target = inputInline.slice(1)
+          if (!target) throw new Error('Invalid --input "@": expected @<path.json>')
+          const raw = target === '-' ? await readStdinText() : fs.readFileSync(path.resolve(target), 'utf8')
+          args = parseJsonObjectInput(raw, target === '-' ? 'stdin (--input @-)' : `--input ${inputInline}`)
+        } else {
+          args = parseJsonObjectInput(inputInline, '--input')
+        }
       }
       const setPairs = getStringListFlag(parsed.flags, 'set')
       if (setPairs.length) {

@@ -40,6 +40,8 @@ Remote MCP deployment commands:
   deploy [dir] --world <W> [--channel <C>] [--scope channel|world|none]
                [--update] [--approve-requested | --approve c1,c2]
                [--config <@file.json|json>] [--secrets-file <.env.secrets>]
+               [--default-width <n>] [--default-height <n>]
+               [--default-floating <true|false>] [--allow-popout <true|false>]
                [--mount-workbench] [--zip <existing.zip>]
                                   End-to-end: sync-limits -> build -> pack -> upload -> world_install
   publish-template [dir] [--template-id <id> | --update-by-app-id]
@@ -56,6 +58,33 @@ function parseConfigOption(raw?: string): Record<string, any> | undefined {
     return JSON.parse(fs.readFileSync(path.resolve(raw.slice(1)), 'utf8'))
   }
   return JSON.parse(raw)
+}
+
+function parseOptionalPositiveIntFlag(flags: ParsedArgs['flags'], name: string): number | undefined {
+  const raw = flags[name]
+  if (raw === undefined) return undefined
+  if (typeof raw === 'boolean') {
+    throw new Error(`Invalid --${name}: expected a positive integer`)
+  }
+  const value = Array.isArray(raw) ? raw[raw.length - 1] : raw
+  if (!/^\d+$/.test(value)) {
+    throw new Error(`Invalid --${name} value "${value}" (expected a positive integer)`)
+  }
+  const num = Number(value)
+  if (!Number.isSafeInteger(num) || num <= 0) {
+    throw new Error(`Invalid --${name} value "${value}" (expected a positive integer)`)
+  }
+  return num
+}
+
+function parseOptionalBoolFlag(flags: ParsedArgs['flags'], name: string): boolean | undefined {
+  const raw = flags[name]
+  if (raw === undefined) return undefined
+  if (typeof raw === 'boolean') return raw
+  const value = (Array.isArray(raw) ? raw[raw.length - 1] : raw).trim().toLowerCase()
+  if (value === 'true' || value === '1') return true
+  if (value === 'false' || value === '0') return false
+  throw new Error(`Invalid --${name} value "${value}" (expected true or false)`)
 }
 
 function parseSecretsEnvFile(filePath?: string): Record<string, string | null> | undefined {
@@ -348,10 +377,28 @@ export async function runAppCommand(parsed: ParsedArgs): Promise<void> {
       if (instanceIdArg) installArgs.instanceId = instanceIdArg
       const displayName = getStringFlag(parsed.flags, 'name')
       if (displayName) installArgs.name = displayName
+      const defaultWidth = parseOptionalPositiveIntFlag(parsed.flags, 'default-width')
+      if (defaultWidth !== undefined) installArgs.defaultWidth = defaultWidth
+      const defaultHeight = parseOptionalPositiveIntFlag(parsed.flags, 'default-height')
+      if (defaultHeight !== undefined) installArgs.defaultHeight = defaultHeight
+      const defaultFloating = parseOptionalBoolFlag(parsed.flags, 'default-floating')
+      if (defaultFloating !== undefined) installArgs.defaultFloating = defaultFloating
+      const allowPopout = parseOptionalBoolFlag(parsed.flags, 'allow-popout')
 
       const installRes = await client.callTool<any>('channel_app_manage', installArgs)
       const worldAppId = installRes.data?.worldAppId || installRes.data?.worldApp?.id || installRes.data?.item?.id
       const instanceId = installRes.data?.instanceId || installRes.data?.instance?.id
+
+      let instanceUpdateResult: any = null
+      if (allowPopout !== undefined && instanceId) {
+        const updateRes = await client.callTool<any>('channel_app_manage', {
+          operation: 'instance_update',
+          worldId,
+          instanceId,
+          allowPopout,
+        })
+        instanceUpdateResult = updateRes.data
+      }
 
       // Persist non-secret deploy state
       const stateFile = path.join(projectDir, '.sealchat/deploy-state.json')
@@ -428,6 +475,7 @@ export async function runAppCommand(parsed: ParsedArgs): Promise<void> {
         worldAppId: worldAppId || null,
         instanceId: instanceId || null,
         deploy: installRes.data,
+        ...(instanceUpdateResult ? { instanceUpdate: instanceUpdateResult } : {}),
         ...(workbenchResult ? { workbench: workbenchResult } : {}),
       }
       printOutput(output, {
@@ -436,6 +484,7 @@ export async function runAppCommand(parsed: ParsedArgs): Promise<void> {
           `Deployed successfully to ${conn.url} (world=${worldId})`,
           `  worldAppId: ${worldAppId || '-'}`,
           `  instanceId: ${instanceId || '-'}`,
+          ...(instanceUpdateResult ? [`  allowPopout: ${String(allowPopout)}`] : []),
           ...(installRes.data?.warnings?.length ? [`  warnings: ${JSON.stringify(installRes.data.warnings)}`] : []),
           ...(workbenchResult ? [`  workbench: ${workbenchResult.mounted ? 'mounted & enabled' : workbenchResult.reason}`] : []),
         ].join('\n'),

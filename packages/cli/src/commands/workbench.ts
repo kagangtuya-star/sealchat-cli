@@ -13,6 +13,7 @@ Commands:
   get --world <W> --channel <C>                   Read current channel workbench layout & revision
   export --world <W> --channel <C> [--type template|design] [--out file.json]
   mode --world <W> --channel <C> --display-mode <chat|workbench>
+  save --world <W> --channel <C> (--layout <json|@file.json> | --layout-file <layout.json>) [--expected-revision N] [--dry-run]
   patch --world <W> --channel <C> --steps-file <steps.json> [--expected-revision N] [--dry-run]
   apply --world <W> --channel <C> (--document-file <doc.json> | --preset <id>) [--bindings-file <b.json> | --bind panelId=resourceId] [--expected-revision N] [--dry-run]
   present --world <W> --channel <C> --action <visibility|spotlight|clear-spotlight|reset> [--panel-id id] [--visibility shown|hidden|default] [--reveal]
@@ -41,6 +42,35 @@ async function resolveRevision(
   const current = await client.callTool<any>('workbench_read', { operation: 'get', worldId, channelId })
   const rev = current.data?.item?.layoutRevision ?? current.data?.layoutRevision ?? 0
   return Number(rev)
+}
+
+function parseJsonArg(inline: string | undefined, filePath: string | undefined, inlineFlag: string, fileFlag: string): any {
+  if (!inline && !filePath) {
+    throw new Error(`Provide --${fileFlag} <file.json> or --${inlineFlag} '<json|@file.json>'`)
+  }
+  if (inline && filePath) {
+    throw new Error(`Cannot pass both --${inlineFlag} and --${fileFlag}`)
+  }
+  let raw: string
+  let label: string
+  if (filePath) {
+    raw = fs.readFileSync(path.resolve(filePath), 'utf8')
+    label = `--${fileFlag} ${filePath}`
+  } else if (inline!.startsWith('@')) {
+    const target = inline!.slice(1)
+    if (!target) throw new Error(`Invalid --${inlineFlag} "@": expected @<path.json>`)
+    raw = fs.readFileSync(path.resolve(target), 'utf8')
+    label = `--${inlineFlag} ${inline}`
+  } else {
+    raw = inline!
+    label = `--${inlineFlag}`
+  }
+  try {
+    return JSON.parse(raw)
+  } catch (err: any) {
+    const detail = err instanceof Error ? err.message : String(err)
+    throw new Error(`Invalid JSON in ${label}: ${detail}. Verify JSON syntax or pass a file with --${fileFlag} <file.json>.`)
+  }
 }
 
 export async function runWorkbenchCommand(parsed: ParsedArgs): Promise<void> {
@@ -105,12 +135,44 @@ export async function runWorkbenchCommand(parsed: ParsedArgs): Promise<void> {
       return
     }
 
+    case 'save': {
+      const { worldId, channelId } = resolveTarget(parsed.flags, conn.projectConfig)
+      const layout = parseJsonArg(
+        getStringFlag(parsed.flags, 'layout'),
+        getStringFlag(parsed.flags, 'layout-file'),
+        'layout',
+        'layout-file',
+      )
+      if (!layout || typeof layout !== 'object' || Array.isArray(layout)) {
+        throw new Error('Expected a JSON object for workbench layout')
+      }
+      const expectedRevision = await resolveRevision(
+        client,
+        worldId,
+        channelId,
+        getStringFlag(parsed.flags, 'expected-revision'),
+      )
+      const dryRun = getBoolFlag(parsed.flags, 'dry-run')
+      const res = await client.callTool('workbench_edit', {
+        operation: 'save_layout',
+        worldId,
+        channelId,
+        expectedRevision,
+        layout,
+        ...(dryRun ? { dryRun: true } : {}),
+      })
+      printOutput(res.data, { json })
+      return
+    }
+
     case 'patch': {
       const { worldId, channelId } = resolveTarget(parsed.flags, conn.projectConfig)
-      const stepsFile = getStringFlag(parsed.flags, 'steps-file')
-      const stepsInline = getStringFlag(parsed.flags, 'steps')
-      if (!stepsFile && !stepsInline) throw new Error('Provide --steps-file <steps.json> or --steps \'[...]\'')
-      const parsedSteps = JSON.parse(stepsFile ? fs.readFileSync(path.resolve(stepsFile), 'utf8') : stepsInline!)
+      const parsedSteps = parseJsonArg(
+        getStringFlag(parsed.flags, 'steps'),
+        getStringFlag(parsed.flags, 'steps-file'),
+        'steps',
+        'steps-file',
+      )
       const steps = Array.isArray(parsedSteps) ? parsedSteps : parsedSteps.steps
       const expectedRevision = await resolveRevision(
         client,
