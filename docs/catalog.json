@@ -1,0 +1,2509 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-11T05:17:53.261Z",
+  "upstreamCommit": "57f08d7c821df5b30f91d7e6addeb6aee174b0fc",
+  "docs": [
+    {
+      "id": "channel-app-readme",
+      "title": "SealChat 频道应用调试工具",
+      "category": "channel-app",
+      "tags": [
+        "channel-app",
+        "dev-host",
+        "cli",
+        "limits",
+        "external",
+        "reverse-backend"
+      ],
+      "summary": "频道应用本地调试、打包、后台预算、外部网关与反向连接开发说明。",
+      "file": "docs/upstream/channel-app-dev-tools.md",
+      "upstreamPath": "tools/channel-app/readme.md",
+      "bytes": 9685,
+      "lines": 92,
+      "headings": [
+        {
+          "level": 1,
+          "title": "SealChat 频道应用调试工具",
+          "line": 1
+        },
+        {
+          "level": 2,
+          "title": "先跑通示例",
+          "line": 5
+        },
+        {
+          "level": 2,
+          "title": "开发自己的应用",
+          "line": 23
+        },
+        {
+          "level": 2,
+          "title": "导入真实 SealChat",
+          "line": 39
+        },
+        {
+          "level": 2,
+          "title": "后台预算与部署配置",
+          "line": 47
+        },
+        {
+          "level": 2,
+          "title": "外部系统接入",
+          "line": 71
+        },
+        {
+          "level": 2,
+          "title": "测试与 SDK",
+          "line": 81
+        }
+      ]
+    },
+    {
+      "id": "channel-app-framework",
+      "title": "Channel App / 频道应用运行框架工程设计",
+      "category": "channel-app",
+      "tags": [
+        "channel-app",
+        "manifest",
+        "sdk",
+        "goja",
+        "storage",
+        "three",
+        "architecture"
+      ],
+      "summary": "频道应用运行框架完整工程规范：Manifest v1、前后端能力、Goja 执行器、存储与资源边界。",
+      "file": "docs/upstream/channel-app-framework.md",
+      "upstreamPath": "doc/channel-app-framework.md",
+      "bytes": 147484,
+      "lines": 1180,
+      "headings": [
+        {
+          "level": 1,
+          "title": "Channel App / 频道应用运行框架工程设计",
+          "line": 1
+        },
+        {
+          "level": 2,
+          "title": "结论与决策摘要",
+          "line": 11
+        },
+        {
+          "level": 2,
+          "title": "A. 当前实现调查",
+          "line": 21
+        },
+        {
+          "level": 3,
+          "title": "A.1 嵌入的创建、读取和呈现",
+          "line": 23
+        },
+        {
+          "level": 3,
+          "title": "A.2 平台模板和世界共享不是后端实例模型",
+          "line": 33
+        },
+        {
+          "level": 3,
+          "title": "A.3 Embed SDK、Context 与两份客户端实现",
+          "line": 43
+        },
+        {
+          "level": 3,
+          "title": "A.4 Channel Extension、storage 和事件",
+          "line": 51
+        },
+        {
+          "level": 3,
+          "title": "A.5 用户身份和消息发送的真实边界",
+          "line": 61
+        },
+        {
+          "level": 3,
+          "title": "A.6 S3 与附件层可以复用，但不能直接把包当附件",
+          "line": 71
+        },
+        {
+          "level": 3,
+          "title": "A.7 构建与 Three.js",
+          "line": 81
+        },
+        {
+          "level": 2,
+          "title": "B. 产品语义与非目标",
+          "line": 87
+        },
+        {
+          "level": 2,
+          "title": "C. 总体架构与职责",
+          "line": 99
+        },
+        {
+          "level": 2,
+          "title": "D. 最小数据模型与身份",
+          "line": 128
+        },
+        {
+          "level": 3,
+          "title": "D.1 身份必须分开",
+          "line": 130
+        },
+        {
+          "level": 3,
+          "title": "D.2 新增两类记录，扩展现有安装模型",
+          "line": 145
+        },
+        {
+          "level": 3,
+          "title": "D.3 扩展存储的最小调整",
+          "line": 157
+        },
+        {
+          "level": 3,
+          "title": "D.4 迁移要求",
+          "line": 167
+        },
+        {
+          "level": 2,
+          "title": "E. Package / Manifest v1",
+          "line": 173
+        },
+        {
+          "level": 3,
+          "title": "E.1 产物与源码边界",
+          "line": 175
+        },
+        {
+          "level": 3,
+          "title": "E.2 最小 manifest 示例",
+          "line": 195
+        },
+        {
+          "level": 3,
+          "title": "E.3 Schema 合同",
+          "line": 230
+        },
+        {
+          "level": 2,
+          "title": "F. 多文件前端、Three.js 与运行入口",
+          "line": 236
+        },
+        {
+          "level": 3,
+          "title": "F.1 入口 URL 与安全 origin 分离",
+          "line": 244
+        },
+        {
+          "level": 3,
+          "title": "F.2 Three.js 最小复用",
+          "line": 250
+        },
+        {
+          "level": 2,
+          "title": "G. Goja Runtime 与 Host API",
+          "line": 258
+        },
+        {
+          "level": 3,
+          "title": "G.1 执行器结构",
+          "line": 260
+        },
+        {
+          "level": 3,
+          "title": "G.2 串行 JS 执行与异步身份传播",
+          "line": 266
+        },
+        {
+          "level": 3,
+          "title": "G.3 注册与运行 API",
+          "line": 276
+        },
+        {
+          "level": 3,
+          "title": "G.4 Promise、网络和 timer",
+          "line": 307
+        },
+        {
+          "level": 3,
+          "title": "G.5 生命周期",
+          "line": 315
+        },
+        {
+          "level": 3,
+          "title": "G.6 预算与错误隔离",
+          "line": 323
+        },
+        {
+          "level": 2,
+          "title": "H. 用户身份、权限与代执行",
+          "line": 329
+        },
+        {
+          "level": 3,
+          "title": "H.1 授权矩阵",
+          "line": 331
+        },
+        {
+          "level": 3,
+          "title": "H.2 前台调用的完整链路",
+          "line": 343
+        },
+        {
+          "level": 3,
+          "title": "H.3 最小消息接入方式",
+          "line": 375
+        },
+        {
+          "level": 3,
+          "title": "H.4 批准和自动升级",
+          "line": 385
+        },
+        {
+          "level": 2,
+          "title": "I. 世界/频道作用域与自适应调度",
+          "line": 391
+        },
+        {
+          "level": 2,
+          "title": "J. Storage / Events / RPC 合同",
+          "line": 401
+        },
+        {
+          "level": 2,
+          "title": "K. External REST / WebSocket Gateway",
+          "line": 421
+        },
+        {
+          "level": 3,
+          "title": "K.1 单 token 与路由",
+          "line": 423
+        },
+        {
+          "level": 3,
+          "title": "K.2 请求进入同一个 Runtime",
+          "line": 431
+        },
+        {
+          "level": 3,
+          "title": "K.3 重置、关闭与限额",
+          "line": 439
+        },
+        {
+          "level": 3,
+          "title": "K.4 第三轮实现记录",
+          "line": 447
+        },
+        {
+          "level": 2,
+          "title": "L. Embed Asset Provider 与 S3",
+          "line": 463
+        },
+        {
+          "level": 3,
+          "title": "L.1 发布和读取",
+          "line": 465
+        },
+        {
+          "level": 3,
+          "title": "L.2 不能忽略上传回退和半包",
+          "line": 475
+        },
+        {
+          "level": 3,
+          "title": "L.3 浏览器资源解析",
+          "line": 481
+        },
+        {
+          "level": 3,
+          "title": "L.4 CORS 由平台承担，不是凭空消失",
+          "line": 493
+        },
+        {
+          "level": 3,
+          "title": "L.5 缓存、MIME、资源大小与清理",
+          "line": 501
+        },
+        {
+          "level": 3,
+          "title": "L.6 传统嵌入的兼容路径",
+          "line": 511
+        },
+        {
+          "level": 2,
+          "title": "M. 本地多人开发环境",
+          "line": 519
+        },
+        {
+          "level": 3,
+          "title": "M.1 共享模拟服务端",
+          "line": 521
+        },
+        {
+          "level": 3,
+          "title": "M.2 必须模拟的语义",
+          "line": 529
+        },
+        {
+          "level": 3,
+          "title": "M.3 本地 backend 与 Goja 一致性",
+          "line": 539
+        },
+        {
+          "level": 3,
+          "title": "M.4 自动化接口示例",
+          "line": 547
+        },
+        {
+          "level": 2,
+          "title": "N. SDK、工具链和 Starter Repository",
+          "line": 566
+        },
+        {
+          "level": 3,
+          "title": "N.1 最小物理组织",
+          "line": 568
+        },
+        {
+          "level": 3,
+          "title": "N.2 Starter 仓库",
+          "line": 576
+        },
+        {
+          "level": 3,
+          "title": "N.3 三个作者命令",
+          "line": 601
+        },
+        {
+          "level": 2,
+          "title": "O. Go 1.26 与 Goja 接入",
+          "line": 609
+        },
+        {
+          "level": 3,
+          "title": "O.1 已核实的外部版本",
+          "line": 611
+        },
+        {
+          "level": 3,
+          "title": "O.2 实际修改点",
+          "line": 619
+        },
+        {
+          "level": 3,
+          "title": "O.3 必须验证的构建矩阵",
+          "line": 633
+        },
+        {
+          "level": 2,
+          "title": "P. 必要安全边界与资源限制",
+          "line": 655
+        },
+        {
+          "level": 3,
+          "title": "P.1 信任范围",
+          "line": 657
+        },
+        {
+          "level": 3,
+          "title": "P.2 包与资源",
+          "line": 663
+        },
+        {
+          "level": 3,
+          "title": "P.3 Host API、secret 与可见性",
+          "line": 671
+        },
+        {
+          "level": 3,
+          "title": "P.4 网络访问与本地高性能服务",
+          "line": 683
+        },
+        {
+          "level": 3,
+          "title": "P.5 资源上限与失败行为",
+          "line": 719
+        },
+        {
+          "level": 2,
+          "title": "Q. 向后兼容、自动更新与生命周期",
+          "line": 725
+        },
+        {
+          "level": 3,
+          "title": "Q.1 兼容矩阵",
+          "line": 727
+        },
+        {
+          "level": 3,
+          "title": "Q.2 自动更新的最小机制",
+          "line": 745
+        },
+        {
+          "level": 3,
+          "title": "Q.3 停用、归档与卸载",
+          "line": 755
+        },
+        {
+          "level": 3,
+          "title": "Q.4 安装入口与就绪状态（已实现）",
+          "line": 761
+        },
+        {
+          "level": 2,
+          "title": "R. 推荐实施阶段",
+          "line": 772
+        },
+        {
+          "level": 3,
+          "title": "R.1 第一轮：包、统一资源、SDK 与多人开发基础",
+          "line": 776
+        },
+        {
+          "level": 3,
+          "title": "R.2 第二轮：Go 1.26、Goja、前台 RPC 与统一后端合同",
+          "line": 784
+        },
+        {
+          "level": 3,
+          "title": "R.3 第三轮：External Gateway 与完整集成",
+          "line": 790
+        },
+        {
+          "level": 2,
+          "title": "S. 精确文件、接口与迁移清单",
+          "line": 796
+        },
+        {
+          "level": 3,
+          "title": "S.1 第一轮文件",
+          "line": 800
+        },
+        {
+          "level": 3,
+          "title": "S.2 第二轮文件",
+          "line": 853
+        },
+        {
+          "level": 3,
+          "title": "S.3 第三轮文件",
+          "line": 872
+        },
+        {
+          "level": 3,
+          "title": "S.4 新接口合同与旧链路关系",
+          "line": 885
+        },
+        {
+          "level": 3,
+          "title": "S.5 测试的精确落点",
+          "line": 905
+        },
+        {
+          "level": 2,
+          "title": "T. 测试、验收与基线记录",
+          "line": 911
+        },
+        {
+          "level": 3,
+          "title": "T.1 功能和边界矩阵",
+          "line": 913
+        },
+        {
+          "level": 3,
+          "title": "T.2 自动化层级与命令",
+          "line": 955
+        },
+        {
+          "level": 3,
+          "title": "T.3 本轮已执行与未执行",
+          "line": 1005
+        },
+        {
+          "level": 2,
+          "title": "设计冲突与最小替代方案",
+          "line": 1051
+        },
+        {
+          "level": 2,
+          "title": "外部核查依据",
+          "line": 1072
+        },
+        {
+          "level": 2,
+          "title": "U. 后续实施任务命令",
+          "line": 1091
+        },
+        {
+          "level": 3,
+          "title": "U.1 Codex：第一轮",
+          "line": 1095
+        },
+        {
+          "level": 3,
+          "title": "U.2 Codex：第二轮",
+          "line": 1113
+        },
+        {
+          "level": 3,
+          "title": "U.3 Codex：第三轮",
+          "line": 1131
+        },
+        {
+          "level": 3,
+          "title": "U.4 GPT Pro：第一轮实现与架构核验",
+          "line": 1145
+        },
+        {
+          "level": 3,
+          "title": "U.5 GPT Pro：第二轮实现与身份链核验",
+          "line": 1157
+        },
+        {
+          "level": 3,
+          "title": "U.6 GPT Pro：第三轮集成与最终验收",
+          "line": 1169
+        }
+      ]
+    },
+    {
+      "id": "mcp",
+      "title": "平台 MCP 接入",
+      "category": "mcp",
+      "tags": [
+        "mcp",
+        "pat",
+        "scopes",
+        "upload",
+        "channel-app",
+        "workbench",
+        "search"
+      ],
+      "summary": "SealChat 平台 MCP 接入、47 工具与 30 Scopes 权限表、multipart 上传与 CLI 部署闭环示例。",
+      "file": "docs/upstream/mcp.md",
+      "upstreamPath": "doc/mcp.md",
+      "bytes": 46379,
+      "lines": 359,
+      "headings": [
+        {
+          "level": 1,
+          "title": "平台 MCP 接入",
+          "line": 1
+        },
+        {
+          "level": 2,
+          "title": "个人 Key",
+          "line": 9
+        },
+        {
+          "level": 2,
+          "title": "ChatGPT OAuth",
+          "line": 19
+        },
+        {
+          "level": 3,
+          "title": "ChatGPT 固定客户端兼容模式",
+          "line": 65
+        },
+        {
+          "level": 2,
+          "title": "Scopes 与工具",
+          "line": 78
+        },
+        {
+          "level": 2,
+          "title": "综合搜索",
+          "line": 131
+        },
+        {
+          "level": 2,
+          "title": "分页、并发及错误",
+          "line": 169
+        },
+        {
+          "level": 2,
+          "title": "文件上传",
+          "line": 181
+        },
+        {
+          "level": 3,
+          "title": "业务消费示例",
+          "line": 209
+        },
+        {
+          "level": 3,
+          "title": "从背景/BGM 到切换场景",
+          "line": 243
+        },
+        {
+          "level": 2,
+          "title": "频道应用（channel_app）",
+          "line": 269
+        },
+        {
+          "level": 2,
+          "title": "布局频道（workbench）",
+          "line": 279
+        },
+        {
+          "level": 2,
+          "title": "示例：本地打包 → 远端部署 → 编排布局频道",
+          "line": 306
+        }
+      ]
+    },
+    {
+      "id": "mcp-channel-app-workbench",
+      "title": "MCP 增强工程设计：频道应用管理与布局频道（工作台）",
+      "category": "mcp",
+      "tags": [
+        "mcp",
+        "channel-app",
+        "workbench",
+        "world_install",
+        "patch_layout",
+        "platform_template"
+      ],
+      "summary": "channel_app_read/manage 与 workbench_read/edit 的详细参数规格、错误码与增量布局操作。",
+      "file": "docs/upstream/mcp-channel-app-workbench.md",
+      "upstreamPath": "doc/mcp-channel-app-workbench.md",
+      "bytes": 45860,
+      "lines": 474,
+      "headings": [
+        {
+          "level": 1,
+          "title": "MCP 增强工程设计：频道应用管理与布局频道（工作台）",
+          "line": 1
+        },
+        {
+          "level": 2,
+          "title": "1. 目标与背景",
+          "line": 17
+        },
+        {
+          "level": 3,
+          "title": "1.1 业务目标",
+          "line": 19
+        },
+        {
+          "level": 3,
+          "title": "1.2 仓库约束提醒（实施前必读）",
+          "line": 28
+        },
+        {
+          "level": 2,
+          "title": "2. 总体架构与端到端 CLI 部署闭环",
+          "line": 40
+        },
+        {
+          "level": 3,
+          "title": "2.1 工具分组决策（2 组共 4 个工具，读写分离）",
+          "line": 53
+        },
+        {
+          "level": 2,
+          "title": "3. 配置、Scopes 与共享 MCP 基础设施改动",
+          "line": 66
+        },
+        {
+          "level": 3,
+          "title": "3.1 `utils/config_mcp.go` 新增模块与 Scopes",
+          "line": 68
+        },
+        {
+          "level": 3,
+          "title": "3.2 `api/mcp_handler.go` 基础设施小幅增强",
+          "line": 100
+        },
+        {
+          "level": 3,
+          "title": "3.3 新增 ZIP 上传通道（`profile=channel_app`）",
+          "line": 127
+        },
+        {
+          "level": 2,
+          "title": "4. 工具组一：频道应用管理（`channel_app_read` + `channel_app_manage`）",
+          "line": 149
+        },
+        {
+          "level": 3,
+          "title": "4.1 共享 Helper 抽取（避免 REST 与 MCP 逻辑分叉）",
+          "line": 151
+        },
+        {
+          "level": 3,
+          "title": "4.2 工具 `channel_app_read` 详细规格",
+          "line": 170
+        },
+        {
+          "level": 3,
+          "title": "4.3 工具 `channel_app_manage` 详细规格",
+          "line": 207
+        },
+        {
+          "level": 3,
+          "title": "4.4 `channel_app` 错误映射约定",
+          "line": 329
+        },
+        {
+          "level": 2,
+          "title": "5. 工具组二：频道布局模式（`workbench_read` + `workbench_edit`）",
+          "line": 344
+        },
+        {
+          "level": 3,
+          "title": "5.1 Service 层新增布局增量 Patch 与导入导出引擎（`service/channel_workbench_patch.go`）",
+          "line": 346
+        },
+        {
+          "level": 3,
+          "title": "5.2 工具 `workbench_read` 详细规格",
+          "line": 378
+        },
+        {
+          "level": 3,
+          "title": "5.3 工具 `workbench_edit` 详细规格",
+          "line": 390
+        },
+        {
+          "level": 2,
+          "title": "6. 建议实施顺序与文件清单",
+          "line": 409
+        },
+        {
+          "level": 3,
+          "title": "Step 1：配置、Scope、上传通道与通用错误处理",
+          "line": 413
+        },
+        {
+          "level": 3,
+          "title": "Step 2：频道应用 MCP 工具（工具组一）",
+          "line": 420
+        },
+        {
+          "level": 3,
+          "title": "Step 3：布局模式 MCP 工具（工具组二）",
+          "line": 428
+        },
+        {
+          "level": 3,
+          "title": "Step 4：测试与文档",
+          "line": 433
+        },
+        {
+          "level": 2,
+          "title": "7. 验收测试矩阵与验证命令",
+          "line": 443
+        },
+        {
+          "level": 3,
+          "title": "7.1 必测用例",
+          "line": 445
+        },
+        {
+          "level": 3,
+          "title": "7.2 必跑验证命令",
+          "line": 460
+        }
+      ]
+    },
+    {
+      "id": "channel-workbench",
+      "title": "布局频道（工作台）",
+      "category": "workbench",
+      "tags": [
+        "workbench",
+        "layout",
+        "grid",
+        "panel",
+        "presentation"
+      ],
+      "summary": "频道布局模式（工作台）的数据模型、网格面板与展示控制说明。",
+      "file": "docs/upstream/channel-workbench.md",
+      "upstreamPath": "doc/channel-workbench.md",
+      "bytes": 12767,
+      "lines": 135,
+      "headings": [
+        {
+          "level": 1,
+          "title": "布局频道（工作台）",
+          "line": 1
+        },
+        {
+          "level": 2,
+          "title": "1. 三类状态",
+          "line": 14
+        },
+        {
+          "level": 2,
+          "title": "2. 布局 schema（version 1）",
+          "line": 24
+        },
+        {
+          "level": 3,
+          "title": "2.1 两端编排（桌面 / 手机）",
+          "line": 50
+        },
+        {
+          "level": 2,
+          "title": "3. 接口",
+          "line": 90
+        },
+        {
+          "level": 2,
+          "title": "4. 导入导出",
+          "line": 103
+        },
+        {
+          "level": 2,
+          "title": "5. 外部网页安全边界",
+          "line": 124
+        },
+        {
+          "level": 2,
+          "title": "6. 界面自定义",
+          "line": 128
+        }
+      ]
+    },
+    {
+      "id": "theater-mcp",
+      "title": "Theater MCP",
+      "category": "theater",
+      "tags": [
+        "theater",
+        "mcp",
+        "scene",
+        "capture",
+        "embed"
+      ],
+      "summary": "World Theater MCP 读写、场景编排、截图与嵌入事件绑定协议。",
+      "file": "docs/upstream/theater-mcp.md",
+      "upstreamPath": "doc/theater-mcp.md",
+      "bytes": 39544,
+      "lines": 300,
+      "headings": [
+        {
+          "level": 1,
+          "title": "Theater MCP",
+          "line": 1
+        },
+        {
+          "level": 2,
+          "title": "作用域和坐标",
+          "line": 9
+        },
+        {
+          "level": 2,
+          "title": "工具操作",
+          "line": 19
+        },
+        {
+          "level": 2,
+          "title": "已有频道嵌入",
+          "line": 43
+        },
+        {
+          "level": 2,
+          "title": "权限与执行",
+          "line": 65
+        },
+        {
+          "level": 2,
+          "title": "浏览器协作和本地视图",
+          "line": 77
+        },
+        {
+          "level": 2,
+          "title": "截图",
+          "line": 87
+        },
+        {
+          "level": 2,
+          "title": "验证边界",
+          "line": 99
+        },
+        {
+          "level": 2,
+          "title": "第二期：频道嵌入 MCP 与嵌入事件联动",
+          "line": 105
+        },
+        {
+          "level": 3,
+          "title": "工具与 scopes",
+          "line": 107
+        },
+        {
+          "level": 3,
+          "title": "复用的原生业务链",
+          "line": 120
+        },
+        {
+          "level": 3,
+          "title": "Theater 引用",
+          "line": 132
+        },
+        {
+          "level": 3,
+          "title": "嵌入事件绑定",
+          "line": 145
+        },
+        {
+          "level": 3,
+          "title": "数据流",
+          "line": 163
+        },
+        {
+          "level": 3,
+          "title": "最小 AI 流程",
+          "line": 174
+        },
+        {
+          "level": 3,
+          "title": "验证与限制",
+          "line": 200
+        },
+        {
+          "level": 2,
+          "title": "第三期：Design Plan / AI 布景闭环",
+          "line": 212
+        },
+        {
+          "level": 3,
+          "title": "Plan 格式与原子提交",
+          "line": 232
+        },
+        {
+          "level": 3,
+          "title": "确定性布局与单场景字段",
+          "line": 277
+        },
+        {
+          "level": 3,
+          "title": "复制和音频发现",
+          "line": 291
+        }
+      ]
+    },
+    {
+      "id": "theater-dialog-module",
+      "title": "小剧场对话框与角色演出资源设计方案",
+      "category": "theater",
+      "tags": [
+        "theater",
+        "dialog",
+        "portrait",
+        "appearance"
+      ],
+      "summary": "小剧场对话框、立绘与角色演出资源规范。",
+      "file": "docs/upstream/theater-dialog-module-design.md",
+      "upstreamPath": "doc/theater-dialog-module-design.md",
+      "bytes": 33717,
+      "lines": 824,
+      "headings": [
+        {
+          "level": 1,
+          "title": "小剧场对话框与角色演出资源设计方案",
+          "line": 1
+        },
+        {
+          "level": 2,
+          "title": "1. 结论",
+          "line": 11
+        },
+        {
+          "level": 2,
+          "title": "2. 当前代码事实",
+          "line": 25
+        },
+        {
+          "level": 3,
+          "title": "2.1 已有能力",
+          "line": 27
+        },
+        {
+          "level": 3,
+          "title": "2.2 缺口",
+          "line": 50
+        },
+        {
+          "level": 2,
+          "title": "3. 范围",
+          "line": 59
+        },
+        {
+          "level": 2,
+          "title": "4. 用户行为定义",
+          "line": 80
+        },
+        {
+          "level": 3,
+          "title": "4.1 消息进入规则",
+          "line": 82
+        },
+        {
+          "level": 3,
+          "title": "4.2 播放队列",
+          "line": 96
+        },
+        {
+          "level": 3,
+          "title": "4.3 skip",
+          "line": 105
+        },
+        {
+          "level": 3,
+          "title": "4.4 关闭",
+          "line": 112
+        },
+        {
+          "level": 3,
+          "title": "4.5 更新与删除",
+          "line": 119
+        },
+        {
+          "level": 2,
+          "title": "5. 视觉与布局",
+          "line": 126
+        },
+        {
+          "level": 3,
+          "title": "5.1 运行时结构",
+          "line": 128
+        },
+        {
+          "level": 3,
+          "title": "5.2 坐标系",
+          "line": 158
+        },
+        {
+          "level": 3,
+          "title": "5.3 响应式约束",
+          "line": 178
+        },
+        {
+          "level": 2,
+          "title": "6. 数据模型",
+          "line": 185
+        },
+        {
+          "level": 3,
+          "title": "6.1 公共 schema",
+          "line": 187
+        },
+        {
+          "level": 3,
+          "title": "6.2 差分 patch",
+          "line": 247
+        },
+        {
+          "level": 3,
+          "title": "6.3 DB 变更",
+          "line": 266
+        },
+        {
+          "level": 3,
+          "title": "6.4 资源模型",
+          "line": 295
+        },
+        {
+          "level": 2,
+          "title": "7. 资源上传与转码 API",
+          "line": 326
+        },
+        {
+          "level": 3,
+          "title": "7.1 上传",
+          "line": 328
+        },
+        {
+          "level": 3,
+          "title": "7.2 查询与删除",
+          "line": 355
+        },
+        {
+          "level": 3,
+          "title": "7.3 媒体处理",
+          "line": 366
+        },
+        {
+          "level": 2,
+          "title": "8. 频道角色 API 变更",
+          "line": 379
+        },
+        {
+          "level": 2,
+          "title": "9. Theater Bridge 1.0 扩展",
+          "line": 415
+        },
+        {
+          "level": 3,
+          "title": "9.1 capability",
+          "line": 419
+        },
+        {
+          "level": 3,
+          "title": "9.2 角色快照",
+          "line": 431
+        },
+        {
+          "level": 3,
+          "title": "9.3 消息事件 payload",
+          "line": 447
+        },
+        {
+          "level": 3,
+          "title": "9.4 路由",
+          "line": 479
+        },
+        {
+          "level": 3,
+          "title": "9.5 文档同步",
+          "line": 497
+        },
+        {
+          "level": 2,
+          "title": "10. 同步编辑器设计",
+          "line": 508
+        },
+        {
+          "level": 3,
+          "title": "10.1 组件边界",
+          "line": 510
+        },
+        {
+          "level": 3,
+          "title": "10.2 编辑 command",
+          "line": 531
+        },
+        {
+          "level": 3,
+          "title": "10.3 左右同步",
+          "line": 558
+        },
+        {
+          "level": 3,
+          "title": "10.4 图片简易编辑器",
+          "line": 578
+        },
+        {
+          "level": 2,
+          "title": "11. 频道角色 UI",
+          "line": 589
+        },
+        {
+          "level": 3,
+          "title": "11.1 基础角色",
+          "line": 591
+        },
+        {
+          "level": 3,
+          "title": "11.2 头像差分",
+          "line": 607
+        },
+        {
+          "level": 3,
+          "title": "11.3 立绘装饰",
+          "line": 623
+        },
+        {
+          "level": 3,
+          "title": "11.4 对话框装饰",
+          "line": 631
+        },
+        {
+          "level": 2,
+          "title": "12. 服务端解析与安全",
+          "line": 639
+        },
+        {
+          "level": 2,
+          "title": "13. 状态与错误处理",
+          "line": 651
+        },
+        {
+          "level": 2,
+          "title": "14. 实施顺序",
+          "line": 668
+        },
+        {
+          "level": 3,
+          "title": "Phase 1：schema 与纯函数",
+          "line": 670
+        },
+        {
+          "level": 3,
+          "title": "Phase 2：资源流水线",
+          "line": 677
+        },
+        {
+          "level": 3,
+          "title": "Phase 3：持久化与角色编辑",
+          "line": 683
+        },
+        {
+          "level": 3,
+          "title": "Phase 4：Bridge 消息事件",
+          "line": 689
+        },
+        {
+          "level": 3,
+          "title": "Phase 5：运行时 overlay",
+          "line": 697
+        },
+        {
+          "level": 3,
+          "title": "Phase 6：回归与发布",
+          "line": 705
+        },
+        {
+          "level": 2,
+          "title": "15. 文件级改动清单",
+          "line": 711
+        },
+        {
+          "level": 2,
+          "title": "16. 测试方案",
+          "line": 755
+        },
+        {
+          "level": 3,
+          "title": "16.1 Go",
+          "line": 757
+        },
+        {
+          "level": 3,
+          "title": "16.2 前端纯函数/脚本测试",
+          "line": 770
+        },
+        {
+          "level": 3,
+          "title": "16.3 浏览器验收",
+          "line": 788
+        },
+        {
+          "level": 2,
+          "title": "17. 验收标准",
+          "line": 802
+        },
+        {
+          "level": 2,
+          "title": "18. 评审时需要确认的产品决定",
+          "line": 815
+        }
+      ]
+    },
+    {
+      "id": "channel-embed-api",
+      "title": "SealChat Channel Embed API 开发指南",
+      "category": "extension",
+      "tags": [
+        "embed",
+        "iform",
+        "iframe",
+        "sdk",
+        "storage",
+        "events"
+      ],
+      "summary": "Channel Embed API 开发指南：受控 iframe 嵌入应用、权限、存储与事件。",
+      "file": "docs/upstream/channel-embed-api-developer-guide.md",
+      "upstreamPath": "doc/channel-embed-api-developer-guide.md",
+      "bytes": 45182,
+      "lines": 946,
+      "headings": [
+        {
+          "level": 1,
+          "title": "SealChat Channel Embed API 开发指南",
+          "line": 1
+        },
+        {
+          "level": 2,
+          "title": "1. 快速理解",
+          "line": 7
+        },
+        {
+          "level": 2,
+          "title": "2. 接入",
+          "line": 30
+        },
+        {
+          "level": 3,
+          "title": "小剧场透明角色对话订阅",
+          "line": 32
+        },
+        {
+          "level": 3,
+          "title": "小剧场角色快照",
+          "line": 50
+        },
+        {
+          "level": 3,
+          "title": "2.1 内部接入",
+          "line": 75
+        },
+        {
+          "level": 3,
+          "title": "2.2 外部接入SDK",
+          "line": 132
+        },
+        {
+          "level": 2,
+          "title": "3. API 一览",
+          "line": 202
+        },
+        {
+          "level": 3,
+          "title": "上下文与账号",
+          "line": 204
+        },
+        {
+          "level": 3,
+          "title": "成员与角色",
+          "line": 243
+        },
+        {
+          "level": 3,
+          "title": "人物卡属性与人物卡快照",
+          "line": 276
+        },
+        {
+          "level": 3,
+          "title": "权限与连接",
+          "line": 344
+        },
+        {
+          "level": 3,
+          "title": "JSON Storage",
+          "line": 405
+        },
+        {
+          "level": 3,
+          "title": "瞬时事件",
+          "line": 477
+        },
+        {
+          "level": 3,
+          "title": "发送频道消息",
+          "line": 533
+        },
+        {
+          "level": 3,
+          "title": "图片附件上传",
+          "line": 558
+        },
+        {
+          "level": 3,
+          "title": "Client 通用方法",
+          "line": 590
+        },
+        {
+          "level": 2,
+          "title": "4. 错误处理",
+          "line": 603
+        },
+        {
+          "level": 2,
+          "title": "5. 最小 HTML 示例",
+          "line": 635
+        },
+        {
+          "level": 2,
+          "title": "6. 开发约定",
+          "line": 935
+        }
+      ]
+    },
+    {
+      "id": "character-sheet-template",
+      "title": "角色卡模板开发文档",
+      "category": "extension",
+      "tags": [
+        "character-sheet",
+        "template",
+        "iframe",
+        "trpg"
+      ],
+      "summary": "角色卡模板开发指南：数据流、模板 API、事件约定与调试方式。",
+      "file": "docs/upstream/character-sheet-template-development.md",
+      "upstreamPath": "doc/character-sheet-template-development.md",
+      "bytes": 51452,
+      "lines": 1392,
+      "headings": [
+        {
+          "level": 1,
+          "title": "角色卡模板开发文档",
+          "line": 1
+        },
+        {
+          "level": 2,
+          "title": "1. 运行架构与数据流",
+          "line": 7
+        },
+        {
+          "level": 3,
+          "title": "1.1 宿主到模板（数据下发）",
+          "line": 11
+        },
+        {
+          "level": 3,
+          "title": "1.2 模板到宿主（事件上报）",
+          "line": 24
+        },
+        {
+          "level": 2,
+          "title": "2. 模板可用 API",
+          "line": 45
+        },
+        {
+          "level": 3,
+          "title": "2.0 模板库配置项",
+          "line": 49
+        },
+        {
+          "level": 3,
+          "title": "2.1 sealchat.onUpdate(callback)",
+          "line": 166
+        },
+        {
+          "level": 3,
+          "title": "2.2 sealchat.roll(template, label, args)",
+          "line": 177
+        },
+        {
+          "level": 3,
+          "title": "2.3 sealchat.updateAttrs(attrsPatch)",
+          "line": 189
+        },
+        {
+          "level": 3,
+          "title": "2.4 sealchat.setRollDispatchMode(mode) 和 sealchat.setRollMode(mode)",
+          "line": 221
+        },
+        {
+          "level": 2,
+          "title": "3. 掷骰行为与模式说明",
+          "line": 237
+        },
+        {
+          "level": 3,
+          "title": "3.1 默认模式（推荐大多数模板使用）",
+          "line": 239
+        },
+        {
+          "level": 3,
+          "title": "3.2 模板模式（自定义窗口或快速投掷）",
+          "line": 357
+        },
+        {
+          "level": 2,
+          "title": "4. 推荐模板结构",
+          "line": 473
+        },
+        {
+          "level": 3,
+          "title": "4.1 必要前置：桥接脚本（必须保留）",
+          "line": 475
+        },
+        {
+          "level": 3,
+          "title": "4.2 引用平台字库字体",
+          "line": 531
+        },
+        {
+          "level": 2,
+          "title": "5. 开发规范与最佳实践",
+          "line": 746
+        },
+        {
+          "level": 3,
+          "title": "5.1 建议",
+          "line": 748
+        },
+        {
+          "level": 3,
+          "title": "5.2 注意事项",
+          "line": 755
+        },
+        {
+          "level": 3,
+          "title": "5.3 Attrs 数据结构",
+          "line": 762
+        },
+        {
+          "level": 2,
+          "title": "6. 调试清单",
+          "line": 787
+        },
+        {
+          "level": 3,
+          "title": "6.1 基础验证",
+          "line": 789
+        },
+        {
+          "level": 3,
+          "title": "6.2 高级功能验证（适用于带数据模型的复杂模板）",
+          "line": 801
+        },
+        {
+          "level": 2,
+          "title": "7. 本地开发与测试",
+          "line": 809
+        },
+        {
+          "level": 2,
+          "title": "8. 源码参考",
+          "line": 847
+        },
+        {
+          "level": 2,
+          "title": "9. 基础COC人物卡模板示例",
+          "line": 861
+        }
+      ]
+    },
+    {
+      "id": "ui-customization-package",
+      "title": "SealChat UI 自定义包开发指南",
+      "category": "theme",
+      "tags": [
+        "ui-theme",
+        "css",
+        "skin",
+        "world-skin",
+        "package"
+      ],
+      "summary": "UI 自定义包（世界皮肤/平台换肤）CSS/JS 包开发规范。",
+      "file": "docs/upstream/ui-customization-package-development-guide.md",
+      "upstreamPath": "doc/ui-customization-package/ui-customization-package-development-guide.md",
+      "bytes": 41237,
+      "lines": 767,
+      "headings": [
+        {
+          "level": 1,
+          "title": "SealChat UI 自定义包开发指南",
+          "line": 1
+        },
+        {
+          "level": 2,
+          "title": "1. 适用范围",
+          "line": 3
+        },
+        {
+          "level": 2,
+          "title": "2. 快速开始",
+          "line": 13
+        },
+        {
+          "level": 2,
+          "title": "3. UI Package 文件格式",
+          "line": 35
+        },
+        {
+          "level": 3,
+          "title": "世界脚本访问当前频道",
+          "line": 73
+        },
+        {
+          "level": 2,
+          "title": "4. Surface",
+          "line": 105
+        },
+        {
+          "level": 2,
+          "title": "5. CSS 层叠顺序",
+          "line": 142
+        },
+        {
+          "level": 2,
+          "title": "6. 根节点属性",
+          "line": 176
+        },
+        {
+          "level": 2,
+          "title": "7. 稳定 UI hook",
+          "line": 209
+        },
+        {
+          "level": 2,
+          "title": "8. 颜色主题字段和 CSS 变量",
+          "line": 281
+        },
+        {
+          "level": 2,
+          "title": "9. 推荐使用的语义变量",
+          "line": 311
+        },
+        {
+          "level": 3,
+          "title": "9.1 页面和组件",
+          "line": 313
+        },
+        {
+          "level": 3,
+          "title": "9.2 聊天区域",
+          "line": 355
+        },
+        {
+          "level": 3,
+          "title": "9.3 音频区域",
+          "line": 398
+        },
+        {
+          "level": 3,
+          "title": "9.4 玻璃效果",
+          "line": 410
+        },
+        {
+          "level": 2,
+          "title": "10. 日间和夜间",
+          "line": 426
+        },
+        {
+          "level": 2,
+          "title": "11. 聊天界面",
+          "line": 450
+        },
+        {
+          "level": 3,
+          "title": "11.1 布局频道（Workbench）",
+          "line": 469
+        },
+        {
+          "level": 2,
+          "title": "12. Naive UI 组件",
+          "line": 538
+        },
+        {
+          "level": 2,
+          "title": "13. Teleport 浮层",
+          "line": 557
+        },
+        {
+          "level": 2,
+          "title": "14. 公共页面",
+          "line": 581
+        },
+        {
+          "level": 2,
+          "title": "15. 响应式设计",
+          "line": 596
+        },
+        {
+          "level": 2,
+          "title": "16. 动画和可访问性",
+          "line": 616
+        },
+        {
+          "level": 2,
+          "title": "17. 包拆分",
+          "line": 636
+        },
+        {
+          "level": 2,
+          "title": "18. 开发和调试",
+          "line": 649
+        },
+        {
+          "level": 2,
+          "title": "19. 兼容性规则",
+          "line": 674
+        },
+        {
+          "level": 2,
+          "title": "20. NEON//RUNNER 霓虹夜行参考包",
+          "line": 696
+        },
+        {
+          "level": 2,
+          "title": "21. 主题示例包（CSS + JavaScript）",
+          "line": 720
+        },
+        {
+          "level": 2,
+          "title": "22. CHANNEL API LAB · Windows 97 测试包",
+          "line": 750
+        }
+      ]
+    },
+    {
+      "id": "log-layout-style",
+      "title": "LOG 样式模板开发文档",
+      "category": "theme",
+      "tags": [
+        "log",
+        "style",
+        "css",
+        "zip",
+        "export"
+      ],
+      "summary": "LOG 排版样式包开发指南：模板绑定、CSS 白名单与 ZIP 规范。",
+      "file": "docs/upstream/log-layout-style-authoring.md",
+      "upstreamPath": "doc/log-layout-style-authoring.md",
+      "bytes": 44353,
+      "lines": 400,
+      "headings": [
+        {
+          "level": 1,
+          "title": "LOG 样式模板开发文档",
+          "line": 1
+        },
+        {
+          "level": 2,
+          "title": "1. 文件与源制品",
+          "line": 9
+        },
+        {
+          "level": 2,
+          "title": "2. StylePackage 字段表",
+          "line": 16
+        },
+        {
+          "level": 3,
+          "title": "工程规则与消息精确覆盖",
+          "line": 35
+        },
+        {
+          "level": 2,
+          "title": "3. 模板语法与绑定字段",
+          "line": 59
+        },
+        {
+          "level": 3,
+          "title": "消息展示投影约定",
+          "line": 95
+        },
+        {
+          "level": 3,
+          "title": "线索（World Clue）",
+          "line": 107
+        },
+        {
+          "level": 3,
+          "title": "渲染器注入的结构（只读，可用于 CSS 选择）",
+          "line": 189
+        },
+        {
+          "level": 2,
+          "title": "4. 设计变量与元素参数",
+          "line": 202
+        },
+        {
+          "level": 2,
+          "title": "5. 元素类型与最小样例",
+          "line": 229
+        },
+        {
+          "level": 2,
+          "title": "6. CSS 规则与禁止能力",
+          "line": 265
+        },
+        {
+          "level": 2,
+          "title": "7. 分页约束",
+          "line": 279
+        },
+        {
+          "level": 2,
+          "title": "8. 无障碍要求",
+          "line": 310
+        },
+        {
+          "level": 2,
+          "title": "9. 校验命令",
+          "line": 319
+        },
+        {
+          "level": 2,
+          "title": "10. 可导入示例",
+          "line": 333
+        },
+        {
+          "level": 2,
+          "title": "11. 给 AI 的短提示",
+          "line": 397
+        }
+      ]
+    },
+    {
+      "id": "chat-skin",
+      "title": "聊天装扮（Chat Skin）数据与渲染约定",
+      "category": "theme",
+      "tags": [
+        "chat-skin",
+        "message",
+        "css",
+        "avatar"
+      ],
+      "summary": "聊天装扮（Chat Skin）数据结构、继承与 DOM 约定。",
+      "file": "docs/upstream/chat-skin.md",
+      "upstreamPath": "doc/chat-skin.md",
+      "bytes": 13278,
+      "lines": 166,
+      "headings": [
+        {
+          "level": 1,
+          "title": "聊天装扮（Chat Skin）数据与渲染约定",
+          "line": 1
+        },
+        {
+          "level": 2,
+          "title": "1. 数据结构",
+          "line": 7
+        },
+        {
+          "level": 2,
+          "title": "2. 存储与接口（无新增表）",
+          "line": 57
+        },
+        {
+          "level": 2,
+          "title": "3. 继承与覆写",
+          "line": 75
+        },
+        {
+          "level": 2,
+          "title": "4. 历史一致性（快照规则）",
+          "line": 93
+        },
+        {
+          "level": 2,
+          "title": "5. 资源引用",
+          "line": 107
+        },
+        {
+          "level": 2,
+          "title": "6. 渲染与 DOM 约定",
+          "line": 114
+        },
+        {
+          "level": 2,
+          "title": "7. 预设、导入导出",
+          "line": 140
+        },
+        {
+          "level": 2,
+          "title": "8. 各输出端",
+          "line": 147
+        },
+        {
+          "level": 2,
+          "title": "9. 测试",
+          "line": 159
+        }
+      ]
+    },
+    {
+      "id": "sealchat-connect",
+      "title": "SealChat Connect：独立网站登录与账号绑定",
+      "category": "integration",
+      "tags": [
+        "connect",
+        "sso",
+        "oauth",
+        "external-site"
+      ],
+      "summary": "SealChat Connect：外部独立网站复用 SealChat 登录态接入规范。",
+      "file": "docs/upstream/sealchat-connect.md",
+      "upstreamPath": "doc/sealchat-connect.md",
+      "bytes": 15127,
+      "lines": 182,
+      "headings": [
+        {
+          "level": 1,
+          "title": "SealChat Connect：独立网站登录与账号绑定",
+          "line": 1
+        },
+        {
+          "level": 2,
+          "title": "1. 方案概览",
+          "line": 10
+        },
+        {
+          "level": 2,
+          "title": "2. 管理员配置",
+          "line": 33
+        },
+        {
+          "level": 3,
+          "title": "多域名与多网站配置",
+          "line": 47
+        },
+        {
+          "level": 2,
+          "title": "3. 使用流程",
+          "line": 70
+        },
+        {
+          "level": 2,
+          "title": "4. 协议",
+          "line": 80
+        },
+        {
+          "level": 3,
+          "title": "4.1 发起授权（浏览器跳转）",
+          "line": 84
+        },
+        {
+          "level": 3,
+          "title": "4.2 回调",
+          "line": 100
+        },
+        {
+          "level": 3,
+          "title": "4.3 兑换身份（网站后端）",
+          "line": 115
+        },
+        {
+          "level": 2,
+          "title": "5. 网站实现要点",
+          "line": 142
+        },
+        {
+          "level": 2,
+          "title": "6. 示例",
+          "line": 160
+        },
+        {
+          "level": 2,
+          "title": "7. 已知限制与取舍",
+          "line": 175
+        }
+      ]
+    },
+    {
+      "id": "sealchat-bridge-api",
+      "title": "SealChat Bridge API",
+      "category": "integration",
+      "tags": [
+        "bridge",
+        "iframe",
+        "external-host"
+      ],
+      "summary": "SealChat Bridge API：从外部宿主页面嵌入频道并读取角色与消息流。",
+      "file": "docs/upstream/sealchat-bridge-api.md",
+      "upstreamPath": "doc/sealchat-bridge-api.md",
+      "bytes": 10518,
+      "lines": 359,
+      "headings": [
+        {
+          "level": 1,
+          "title": "SealChat Bridge API",
+          "line": 1
+        },
+        {
+          "level": 2,
+          "title": "1. 适用范围",
+          "line": 5
+        },
+        {
+          "level": 2,
+          "title": "2. 设计目标",
+          "line": 12
+        },
+        {
+          "level": 2,
+          "title": "3. 通信方式",
+          "line": 19
+        },
+        {
+          "level": 2,
+          "title": "4. 接入流程",
+          "line": 28
+        },
+        {
+          "level": 2,
+          "title": "5. 父页面请求协议",
+          "line": 37
+        },
+        {
+          "level": 3,
+          "title": "5.1 握手",
+          "line": 39
+        },
+        {
+          "level": 3,
+          "title": "5.2 取消订阅",
+          "line": 64
+        },
+        {
+          "level": 2,
+          "title": "6. SealChat 返回协议",
+          "line": 78
+        },
+        {
+          "level": 3,
+          "title": "6.1 握手确认",
+          "line": 80
+        },
+        {
+          "level": 3,
+          "title": "6.2 角色快照",
+          "line": 104
+        },
+        {
+          "level": 3,
+          "title": "6.3 消息事件",
+          "line": 156
+        },
+        {
+          "level": 2,
+          "title": "7. `contentText` 归一化规则",
+          "line": 200
+        },
+        {
+          "level": 2,
+          "title": "8. `avatarUrl` 规则",
+          "line": 218
+        },
+        {
+          "level": 2,
+          "title": "9. 当前频道约束",
+          "line": 237
+        },
+        {
+          "level": 2,
+          "title": "10. Origin 与安全边界",
+          "line": 252
+        },
+        {
+          "level": 2,
+          "title": "11. 最小接入示例",
+          "line": 271
+        },
+        {
+          "level": 2,
+          "title": "12. 调试页面",
+          "line": 316
+        },
+        {
+          "level": 2,
+          "title": "13. 对接建议",
+          "line": 338
+        },
+        {
+          "level": 2,
+          "title": "14. 当前能力边界",
+          "line": 348
+        }
+      ]
+    },
+    {
+      "id": "sealchat-webhook-api",
+      "title": "Webhook 外部数据操作 API（v1）",
+      "category": "integration",
+      "tags": [
+        "webhook",
+        "change-feed",
+        "sync"
+      ],
+      "summary": "Webhook 外部数据操作 API：Change Feed 与外部消息同步。",
+      "file": "docs/upstream/sealchat-webhook-api.md",
+      "upstreamPath": "doc/sealchat-webhook-api.md",
+      "bytes": 5376,
+      "lines": 189,
+      "headings": [
+        {
+          "level": 1,
+          "title": "Webhook 外部数据操作 API（v1）",
+          "line": 1
+        },
+        {
+          "level": 2,
+          "title": "基本约定",
+          "line": 7
+        },
+        {
+          "level": 2,
+          "title": "鉴权",
+          "line": 14
+        },
+        {
+          "level": 2,
+          "title": "外部 Webhook API",
+          "line": 24
+        },
+        {
+          "level": 3,
+          "title": "1) GET 获取最近消息变更（Change Feed）",
+          "line": 26
+        },
+        {
+          "level": 3,
+          "title": "2) POST 写入信息（创建/编辑/删除）",
+          "line": 97
+        },
+        {
+          "level": 2,
+          "title": "附件与头像（推荐做法）",
+          "line": 161
+        },
+        {
+          "level": 2,
+          "title": "同步建议（Foundry 侧）",
+          "line": 172
+        },
+        {
+          "level": 3,
+          "title": "初始化快照",
+          "line": 174
+        },
+        {
+          "level": 3,
+          "title": "增量轮询",
+          "line": 179
+        },
+        {
+          "level": 3,
+          "title": "防回环（Loop Prevention）",
+          "line": 185
+        }
+      ]
+    },
+    {
+      "id": "bot-interaction",
+      "title": "隐式 BOT Interaction",
+      "category": "integration",
+      "tags": [
+        "bot",
+        "interaction",
+        "dice"
+      ],
+      "summary": "隐式 BOT Interaction：前端向 Primary BOT 发起临时调用并等待结果。",
+      "file": "docs/upstream/bot-interaction.md",
+      "upstreamPath": "doc/bot-interaction.md",
+      "bytes": 5734,
+      "lines": 100,
+      "headings": [
+        {
+          "level": 1,
+          "title": "隐式 BOT Interaction",
+          "line": 1
+        },
+        {
+          "level": 2,
+          "title": "前端调用",
+          "line": 5
+        },
+        {
+          "level": 2,
+          "title": "WebSocket API",
+          "line": 25
+        },
+        {
+          "level": 2,
+          "title": "BOT 回复",
+          "line": 64
+        },
+        {
+          "level": 2,
+          "title": "开发注意事项",
+          "line": 90
+        }
+      ]
+    },
+    {
+      "id": "channel-digest-push",
+      "title": "频道未读提醒文档",
+      "category": "integration",
+      "tags": [
+        "digest",
+        "unread",
+        "push",
+        "bot"
+      ],
+      "summary": "频道未读提醒：生成频道/世界摘要并推送或接口拉取。",
+      "file": "docs/upstream/channel-digest-push.md",
+      "upstreamPath": "doc/channel-digest-push.md",
+      "bytes": 11785,
+      "lines": 486,
+      "headings": [
+        {
+          "level": 1,
+          "title": "频道未读提醒文档",
+          "line": 1
+        },
+        {
+          "level": 2,
+          "title": "1. 功能概述",
+          "line": 3
+        },
+        {
+          "level": 2,
+          "title": "2. 触发规则",
+          "line": 19
+        },
+        {
+          "level": 3,
+          "title": "2.1 时间周期",
+          "line": 21
+        },
+        {
+          "level": 3,
+          "title": "2.2 低活跃阈值",
+          "line": 35
+        },
+        {
+          "level": 3,
+          "title": "2.3 满足条件",
+          "line": 52
+        },
+        {
+          "level": 2,
+          "title": "3. 摘要内容",
+          "line": 61
+        },
+        {
+          "level": 3,
+          "title": "3.1 发言人名称来源",
+          "line": 63
+        },
+        {
+          "level": 3,
+          "title": "3.2 默认文本模板",
+          "line": 75
+        },
+        {
+          "level": 3,
+          "title": "3.3 默认 JSON 模板",
+          "line": 83
+        },
+        {
+          "level": 3,
+          "title": "3.4 可用占位符",
+          "line": 114
+        },
+        {
+          "level": 2,
+          "title": "4. 推送模式",
+          "line": 153
+        },
+        {
+          "level": 3,
+          "title": "4.1 被动拉取",
+          "line": 155
+        },
+        {
+          "level": 3,
+          "title": "4.2 主动推送",
+          "line": 228
+        },
+        {
+          "level": 2,
+          "title": "5. 测试推送",
+          "line": 332
+        },
+        {
+          "level": 2,
+          "title": "6. 数据保留策略",
+          "line": 353
+        },
+        {
+          "level": 3,
+          "title": "6.1 摘要记录",
+          "line": 357
+        },
+        {
+          "level": 3,
+          "title": "6.2 窗口统计中间数据",
+          "line": 364
+        },
+        {
+          "level": 2,
+          "title": "7. 前端使用流程",
+          "line": 371
+        },
+        {
+          "level": 2,
+          "title": "8. 排障指南",
+          "line": 390
+        },
+        {
+          "level": 3,
+          "title": "8.1 测试后 `latest` 返回为空",
+          "line": 392
+        },
+        {
+          "level": 3,
+          "title": "8.2 主动推送失败",
+          "line": 400
+        },
+        {
+          "level": 3,
+          "title": "8.3 明明有消息但没有生成摘要",
+          "line": 424
+        },
+        {
+          "level": 3,
+          "title": "8.4 被动 URL 无法直接访问",
+          "line": 437
+        },
+        {
+          "level": 2,
+          "title": "9. 主动推送接收校验程序",
+          "line": 446
+        },
+        {
+          "level": 2,
+          "title": "10. 当前实现边界",
+          "line": 479
+        }
+      ]
+    },
+    {
+      "id": "agent-crawl-guide",
+      "title": "SealChat Agent 爬取协议",
+      "category": "mcp",
+      "tags": [
+        "agent",
+        "crawl",
+        "readonly",
+        "agt"
+      ],
+      "summary": "只读 Agent 爬取协议（agt_ 访问链接的 manifest、消息与游标）。",
+      "file": "docs/upstream/agent-crawl-guide.md",
+      "upstreamPath": "doc/SEALCHAT_AGENT_CRAWL_GUIDE_COMPACT.md",
+      "bytes": 9738,
+      "lines": 522,
+      "headings": [
+        {
+          "level": 1,
+          "title": "SealChat Agent 爬取协议",
+          "line": 1
+        },
+        {
+          "level": 2,
+          "title": "1. 基础用法",
+          "line": 3
+        },
+        {
+          "level": 2,
+          "title": "2. resource",
+          "line": 21
+        },
+        {
+          "level": 2,
+          "title": "3. messages 参数",
+          "line": 45
+        },
+        {
+          "level": 3,
+          "title": "频道",
+          "line": 47
+        },
+        {
+          "level": 3,
+          "title": "时间范围",
+          "line": 57
+        },
+        {
+          "level": 3,
+          "title": "增量游标",
+          "line": 76
+        },
+        {
+          "level": 3,
+          "title": "IC / OOC",
+          "line": 86
+        },
+        {
+          "level": 3,
+          "title": "身份 / 用户过滤",
+          "line": 100
+        },
+        {
+          "level": 3,
+          "title": "时间戳",
+          "line": 116
+        },
+        {
+          "level": 3,
+          "title": "图片",
+          "line": 131
+        },
+        {
+          "level": 3,
+          "title": "掷骰",
+          "line": 155
+        },
+        {
+          "level": 3,
+          "title": "合并相邻消息",
+          "line": 175
+        },
+        {
+          "level": 3,
+          "title": "输出格式",
+          "line": 190
+        },
+        {
+          "level": 3,
+          "title": "内容形态",
+          "line": 204
+        },
+        {
+          "level": 3,
+          "title": "富文本格式",
+          "line": 218
+        },
+        {
+          "level": 3,
+          "title": "富文本清洗级别",
+          "line": 232
+        },
+        {
+          "level": 3,
+          "title": "BBCode / 导出染色",
+          "line": 252
+        },
+        {
+          "level": 3,
+          "title": "已归档消息",
+          "line": 267
+        },
+        {
+          "level": 3,
+          "title": "排序",
+          "line": 277
+        },
+        {
+          "level": 3,
+          "title": "分页",
+          "line": 292
+        },
+        {
+          "level": 2,
+          "title": "4. counts",
+          "line": 315
+        },
+        {
+          "level": 2,
+          "title": "5. 推荐完整抓取",
+          "line": 354
+        },
+        {
+          "level": 2,
+          "title": "6. 推荐增量同步",
+          "line": 385
+        },
+        {
+          "level": 2,
+          "title": "7. 多频道抓取",
+          "line": 414
+        },
+        {
+          "level": 2,
+          "title": "8. 推荐参数组合",
+          "line": 438
+        },
+        {
+          "level": 2,
+          "title": "9. HTTP 与错误处理",
+          "line": 480
+        },
+        {
+          "level": 2,
+          "title": "10. 安全约束",
+          "line": 508
+        }
+      ]
+    }
+  ]
+}
