@@ -67,6 +67,30 @@ node scripts/sync-from-sealchat.mjs --github sealdice/sealchat --ref main
 
 同步清单与文件校验锁记录在 `sync-manifest.json` 和 `sync-lock.json` 中。
 
+## 已创建项目如何更新 CLI
+
+`init` 和 `app create` 生成的项目脚本使用 `npx @sealchat/cli`，不会安装固定的 CLI 依赖，也没有后台自动升级机制。未指定版本的 `npx` 可以使用项目中已有的 CLI；从 registry 获取时则受 npm 缓存及网络状态影响，不能保证每次运行都使用最新版本。
+
+需要明确使用当前最新正式版时，运行：
+
+```bash
+npx --yes --prefer-online @sealchat/cli@latest --version
+npx --yes --prefer-online @sealchat/cli@latest app dev apps/my-app
+```
+
+需要可复现构建时，将命令中的 `@latest` 换成明确版本（例如 `@0.1.0`）。CLI 升级不会自动改写已生成的应用源码、`.agents/skills/` 或已复制的文档；这些文件是创建时的快照。`init --force` 会覆盖工作区文件，应先备份并检查差异。
+
+## 发布到 npm
+
+发布目标为公开包 [`@sealchat/cli`](https://www.npmjs.com/package/@sealchat/cli)。[发布工作流](.github/workflows/publish.yml) 在 GitHub Release 发布（`published`）时运行；仅推送 commit 或 tag 不会发布 npm。
+
+1. 首次发布前，在仓库 Actions secrets 中配置 `NPM_TOKEN`：使用具备 `@sealchat` 组织包发布权限、允许绕过 2FA 的 npm granular access token。
+2. 在 GitHub 创建并发布 Release，标签采用 `v0.1.0`、`v0.1.1` 等 SemVer 格式。标签必须指向包含发布工作流的提交。
+3. Actions 从标签自动设置 `package.json` 和 `package-lock.json` 的版本，安装锁定依赖，再通过 `prepublishOnly` 完成构建、类型检查、测试和发布，并生成 provenance。版本仅更新于发布任务的工作目录，不会向 `main` 回写版本提交。
+4. 正式版发布到 npm `latest`；带预发布后缀（如 `v0.2.0-beta.1`）或标记为 GitHub prerelease 的版本发布到 `next`，不会替换 `latest`。已发布的 npm 版本不可重复发布，下一次 Release 应使用新版本。
+
+首次发布后，也可在 npm 包 Settings → Trusted publishing 配置 GitHub Actions：owner 为 `kagangtuya-star`，repository 为 `sealchat-cli`，workflow filename 为 `publish.yml`，不填写 environment，并允许直接 `npm publish`。配置完成后可删除 `NPM_TOKEN` secret；工作流已授予 OIDC 所需的 `id-token: write` 权限，并使用支持 trusted publishing 的 Node.js 24 / npm 11。
+
 ## 本地开发与构建
 
 ```bash

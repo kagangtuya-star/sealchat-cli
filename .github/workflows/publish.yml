@@ -1,0 +1,65 @@
+name: Publish to npm
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out release
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.x'
+          registry-url: https://registry.npmjs.org/
+          package-manager-cache: false
+
+      - name: Set package version from release tag
+        id: version
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          IS_PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          set -euo pipefail
+          version="${RELEASE_TAG#v}"
+          core='(0|[1-9][0-9]*)'
+          identifier='(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)'
+          pattern="^$core\.$core\.$core(-$identifier(\.$identifier)*)?$"
+          if [[ ! "$version" =~ $pattern ]]; then
+            echo "Release tag must be a SemVer version such as v0.1.0 or v0.2.0-beta.1" >&2
+            exit 1
+          fi
+          npm version "$version" --no-git-tag-version --allow-same-version --ignore-scripts
+          if [[ "$version" == *-* || "$IS_PRERELEASE" == 'true' ]]; then
+            echo 'dist-tag=next' >> "$GITHUB_OUTPUT"
+          else
+            echo 'dist-tag=latest' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      # prepublishOnly builds the CLI/Dev Host, checks types, and runs all tests.
+      - name: Build, verify, and publish
+        run: npm publish --access public --provenance --tag "$DIST_TAG"
+        env:
+          DIST_TAG: ${{ steps.version.outputs.dist-tag }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

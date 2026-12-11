@@ -3,9 +3,18 @@
   "version": "0.1.0",
   "description": "SealChat developer toolkit, Channel App framework, progressive-disclosure docs & skills, and MCP CLI wrapper for AI-friendly workflows.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kagangtuya-star/sealchat-cli.git"
+  },
+  "homepage": "https://github.com/kagangtuya-star/sealchat-cli#readme",
+  "bugs": {
+    "url": "https://github.com/kagangtuya-star/sealchat-cli/issues"
+  },
   "type": "module",
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   },
   "bin": {
     "sealchat": "./dist/cli/bin.mjs",
