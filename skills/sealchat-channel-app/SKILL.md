@@ -46,15 +46,17 @@ npx @sealchat/cli app deploy apps/my-app \
    - Need full schema details? Run: `npx @sealchat/cli docs read channel-app-framework --section "E. Package / Manifest v1"`
 
 2. **Frontend Sandbox Rules**:
-   - Served inside an opaque-origin iframe (`allow-scripts`, NO `allow-same-origin`).
+   - Served inside an opaque-origin iframe (`allow-scripts`, NO `allow-same-origin`, NO `allow-modals`).
+   - Native `alert()`, `confirm()`, and `prompt()` are silently blocked by the sandbox; always render in-app UI dialogs instead.
    - Never use root-absolute URLs (`/foo.png`, `/assets/...`); use relative paths (`./...`) or `client.assets.url('...')`.
    - Never import `node:*` modules or rely on parent DOM / main-site cookies / `localStorage`.
    - Import the SDK from `@sealchat/channel-app-sdk` (resolved automatically by `@sealchat/cli`).
+   - For image uploads, prefer `client.attachments.uploadImage(file)` (`attachments.upload` capability, returns persistent attachment URL) rather than storing base64 images inside Storage (64 KiB/key budget).
    - Hash routing (`#/page`) works; arbitrary History API paths do not.
 
 3. **Backend Worker Rules (`backend/worker.ts` → bundled `backend/worker.js`)**:
    - Compiled by `esbuild` into a single classic ES2020 IIFE script (no ESM imports, no `require`, no Node builtins).
-   - Runs in SealChat's **Goja** VM in production and Node adapter in local `DevRuntime`.
+   - Runs in SealChat's **Goja** VM (ES2020) in production and Node adapter in local `DevRuntime` — do NOT use `crypto.randomUUID()`, `TextEncoder`, `Buffer`, `structuredClone`, or ES2022+ APIs.
    - Register handlers on global `sealchat` during top-level initialization:
      - `sealchat.rpc.handle('method', async (ctx, input) => ...)`
      - `sealchat.events.on('topic', async (ctx, payload) => ...)`
@@ -64,6 +66,7 @@ npx @sealchat/cli app deploy apps/my-app \
 
 4. **Storage & Limits**:
    - Key ≤ 128 chars, single value ≤ 64 KiB, namespace ≤ 2 MiB / 256 docs. Use `ifRevision` for compare-and-set concurrency.
+   - `events.publish` payload max is **16 KiB** per event — broadcast lightweight change notifications/deltas rather than full large state objects.
    - Default Goja budget: 5 MiB source, 800 ms slice, 2000 ms init, 30 s call timeout, 128 KiB payload. Always sync remote budgets via `sealchat app sync-limits` when deploying to custom servers.
 
 ## 3. Writing AI-Friendly Automated Tests (`dev/test-cases.json`)
@@ -81,6 +84,9 @@ Add `dev/test-cases.json` next to `dev/scenario.json` so `sealchat app test . --
 ```
 
 Supported actions: `context.get`, `storage.set`, `storage.get`, `storage.delete`, `events.publish`, `backend.call`.
+Optional test case assertions:
+- `capture`: extract result fields by dot-path (e.g. `{"snapId": "snapshot.id"}`) and reuse via `${vars.snapId}` in later `params`, `key`, `value`, `payload`, `topic`, `method`.
+- `expectEvent`: `{ "client": "bob", "topic": "counter.updated", "timeoutMs": 2000, "expectSubset": { "count": 1 } }` to verify real-time event broadcast to another client.
 
 ## 4. Deployment & Conflict Recovery
 

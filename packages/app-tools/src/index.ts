@@ -20,5 +20,14 @@ export {
   type CreateAppResult,
   type TemplateInfo,
 } from './scaffold'
-export { runAppTests, type AppTestReport, type DeclarativeTestCase, type TestCheckResult } from './testRunner'
+export {
+  extractByPath,
+  interpolateVars,
+  matchesSubset,
+  runAppTests,
+  type AppTestReport,
+  type DeclarativeEventExpectation,
+  type DeclarativeTestCase,
+  type TestCheckResult,
+} from './testRunner'
 export { readProjectManifest, SDK_IMPORT, sealchatChannelApp } from './vitePlugin'
