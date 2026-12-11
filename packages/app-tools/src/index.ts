@@ -1,0 +1,24 @@
+export {
+  buildApp,
+  bundleWorker,
+  checkBackendWithGoja,
+  checkStaticReferences,
+  findWorkerSource,
+  listFiles,
+  readBackendLimits,
+  WORKER_MAX_BYTES,
+  type BuildResult,
+  type GojaCheckResult,
+} from './build'
+export { buildDevHost, defaultScenario, ensureDevHostDir, startDev, type DevSession } from './dev'
+export { packApp, PACK_LIMITS, type PackResult } from './pack'
+export { dependencyPackageDir, getCacheDir, packageRoot, resolveDep } from './paths'
+export {
+  createChannelApp,
+  listAppTemplates,
+  type CreateAppOptions,
+  type CreateAppResult,
+  type TemplateInfo,
+} from './scaffold'
+export { runAppTests, type AppTestReport, type DeclarativeTestCase, type TestCheckResult } from './testRunner'
+export { readProjectManifest, SDK_IMPORT, sealchatChannelApp } from './vitePlugin'
