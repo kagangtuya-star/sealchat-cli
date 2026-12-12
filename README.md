@@ -53,6 +53,20 @@ npx @sealchat/cli app deploy apps/my-counter \
 
 所有数据与操作命令均支持 `--json` 输出稳定 JSON 与退出码，专为 AI Coding Agent 自动化工作流设计。
 
+## 多人应用的后端权限与事件
+
+开发世界共享的应用时，先区分三个问题：应用获准调用哪些能力、当前用户能做什么、哪些连接应收到通知。
+
+- `sealchat.capabilities.list()` 只列出后端已声明且获批的能力。获准 `permissions.read` 后，前台 RPC 可从 `ctx.executionUser` 判断世界和频道管理权；不要信任前端传来的角色。
+- 获准 `members.read` 后，前台 RPC 可用 `sealchat.members.listOnline()` 查询当前频道的在线成员。在线名单不是授权依据。
+- 获准 `events.publish` 后，`publishChannel` 只通知当前频道，`publishTo` 只通知该频道的指定用户，`publish` 仍按实例广播。接收端需获准 `events.subscribe` 并订阅对应主题。
+
+本地场景支持 `worlds[].channels[].managers`。用两个频道验证权限变化与通知范围后，还需核实目标服务器的接口支持和实际授权。查看[后端身份与定向事件示例](./docs/upstream/channel-app-dev-tools.md#后端身份与定向事件)：
+
+```bash
+sealchat docs read channel-app-readme --section "后端身份与定向事件"
+```
+
 ## 发现式文档与 AI 友好架构
 
 - **Tier 0 路由入口**：根目录与初始化工作区均提供精简的 [AGENTS.md](./AGENTS.md) 与 [CLAUDE.md](./CLAUDE.md)，引导 Agent 按任务路由，绝不一次性塞入数百 KB 文档。
