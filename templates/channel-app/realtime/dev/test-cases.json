@@ -1,0 +1,17 @@
+{
+  "cases": [
+    { "name": "preview reaches peer", "client": "alice", "action": "realtime.send", "topic": "preview",
+      "payload": { "percent": 40, "revision": 0 }, "expectEquals": true,
+      "expectEvent": { "client": "bob", "topic": "sc.rt.preview", "expectSubset": { "percent": 40 } } },
+    { "name": "preview is ephemeral", "client": "bob", "action": "state.get", "key": "progress",
+      "expectEquals": { "revision": 0, "value": {} } },
+    { "name": "commit", "client": "alice", "action": "backend.call", "method": "commit",
+      "params": { "percent": 60, "revision": 0 }, "expectEquals": { "revision": 1, "value": { "percent": 60 } } },
+    { "name": "reject stale write", "client": "bob", "action": "backend.call", "method": "commit",
+      "params": { "percent": 10, "revision": 0 }, "expectErrorCode": "REVISION_CONFLICT" },
+    { "name": "same channel", "client": "bob", "action": "state.get", "key": "progress",
+      "expectEquals": { "revision": 1, "value": { "percent": 60 } } },
+    { "name": "different channel", "client": "carol", "action": "state.get", "key": "progress",
+      "expectEquals": { "revision": 0, "value": {} } }
+  ]
+}

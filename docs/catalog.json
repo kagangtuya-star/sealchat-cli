@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T14:01:19.817Z",
-  "upstreamCommit": "bfae82103ae1166b4fbf35c609138a7fcc059718",
+  "generatedAt": "2026-12-12T15:34:58.485Z",
+  "upstreamCommit": "6a34d16303aa7355ad904a386803418f6e2c1c80",
   "docs": [
     {
       "id": "channel-app-readme",
@@ -18,8 +18,8 @@
       "summary": "频道应用本地调试、打包、后台预算、外部网关与反向连接开发说明。",
       "file": "docs/upstream/channel-app-dev-tools.md",
       "upstreamPath": "tools/channel-app/readme.md",
-      "bytes": 12612,
-      "lines": 117,
+      "bytes": 16355,
+      "lines": 143,
       "headings": [
         {
           "level": 1,
@@ -33,33 +33,38 @@
         },
         {
           "level": 2,
-          "title": "先跑通示例",
+          "title": "实时协作与频道热状态",
           "line": 30
         },
         {
           "level": 2,
+          "title": "先跑通示例",
+          "line": 56
+        },
+        {
+          "level": 2,
           "title": "开发自己的应用",
-          "line": 48
+          "line": 74
         },
         {
           "level": 2,
           "title": "导入真实 SealChat",
-          "line": 64
+          "line": 90
         },
         {
           "level": 2,
           "title": "后台预算与部署配置",
-          "line": 72
+          "line": 98
         },
         {
           "level": 2,
           "title": "外部系统接入",
-          "line": 96
+          "line": 122
         },
         {
           "level": 2,
           "title": "测试与 SDK",
-          "line": 106
+          "line": 132
         }
       ]
     },

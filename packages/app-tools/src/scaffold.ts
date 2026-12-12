@@ -11,6 +11,7 @@ export interface TemplateInfo {
 const TEMPLATE_DESCRIPTIONS: Record<string, string> = {
   basic: 'Minimal Vue 3 frontend-only Channel App (shared storage + events + Three.js builtin ready)',
   backend: 'Full-stack Vue 3 + TypeScript Goja backend worker Channel App with declarative test cases',
+  realtime: 'Channel-local slider with ephemeral previews, revision checks and durable state',
   'external-sync': 'Full-stack Channel App with External REST/WS gateway and sample external clients',
   'reverse-backend': 'Platform shared reverse-connected backend Channel App',
   'world-counter': 'Multi-world shared counter Channel App with reverse backend',

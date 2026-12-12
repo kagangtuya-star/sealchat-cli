@@ -138,7 +138,7 @@ export async function runAppCommand(parsed: ParsedArgs): Promise<void> {
 
     case 'create': {
       const target = rest[0]
-      if (!target) throw new Error('Usage: sealchat app create <dir> [--template basic|backend|external-sync|reverse-backend|world-counter]')
+      if (!target) throw new Error('Usage: sealchat app create <dir> [--template basic|backend|realtime|external-sync|reverse-backend|world-counter]')
       const res = createChannelApp({
         targetDir: target,
         template: getStringFlag(parsed.flags, 'template', 't'),

@@ -39,7 +39,7 @@ export interface DeclarativeTestCase {
   name: string
   client: string
   instance?: string
-  action: 'backend.call' | 'storage.set' | 'storage.get' | 'storage.delete' | 'events.publish' | 'context.get'
+  action: 'backend.call' | 'realtime.send' | 'state.get' | 'storage.set' | 'storage.get' | 'storage.delete' | 'events.publish' | 'context.get'
   method?: string
   params?: unknown
   key?: string
@@ -316,6 +316,12 @@ export async function runAppTests(
               break
             case 'backend.call':
               result = await entry.client.backend.call(String(method), params)
+              break
+            case 'realtime.send':
+              result = await entry.client.realtime.send(String(topic), payload, key === undefined ? '' : String(key))
+              break
+            case 'state.get':
+              result = await entry.client.state.get(String(key))
               break
             default:
               throw new Error(`Unsupported test action: ${(tc as any).action}`)

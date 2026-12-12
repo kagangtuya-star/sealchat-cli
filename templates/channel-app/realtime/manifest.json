@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "kind": "sealchat-channel-app",
+  "id": "sealchat.example.realtime",
+  "name": "Shared Progress",
+  "version": "0.1.0",
+  "frontend": {
+    "entry": "frontend/index.html",
+    "capabilities": ["context.read", "events.subscribe", "backend.call"]
+  },
+  "backend": {
+    "entry": "backend/worker.js",
+    "defaultScope": "channel",
+    "capabilities": ["permissions.read", "realtime", "state", "storage.read", "storage.write", "events.publish"]
+  }
+}

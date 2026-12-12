@@ -67,6 +67,16 @@ npx @sealchat/cli app deploy apps/my-counter \
 sealchat docs read channel-app-readme --section "后端身份与定向事件"
 ```
 
+## 实时协作
+
+`realtime` 模板用同频道的进度条演示预览合帧、可靠提交、版本冲突和跨频道隔离。需要支持这些能力的 SealChat 服务端及对应授权。用 `realtime.send` 传临时预览，用 `state.get` 读公开状态；两者也可作为 `dev/test-cases.json` 的 `action`，分别传 `topic`、`payload` 及可选 `key`，或传状态 `key`。只有后端能修改和刷盘，未刷盘的热状态不保证恢复。
+
+```sh
+sealchat app create apps/progress --template realtime
+sealchat app test apps/progress --json
+sealchat docs read channel-app-readme --section "实时协作与频道热状态"
+```
+
 ## 发现式文档与 AI 友好架构
 
 - **Tier 0 路由入口**：根目录与初始化工作区均提供精简的 [AGENTS.md](./AGENTS.md) 与 [CLAUDE.md](./CLAUDE.md)，引导 Agent 按任务路由，绝不一次性塞入数百 KB 文档。
