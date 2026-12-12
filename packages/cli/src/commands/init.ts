@@ -76,7 +76,7 @@ export async function runInitCommand(parsed: ParsedArgs): Promise<void> {
 
   // 3. Write AGENTS.md & CLAUDE.md from workspace template
   const tplRoot = path.join(packageRoot, 'templates/workspace')
-  for (const filename of ['AGENTS.md', 'CLAUDE.md', '.gitignore', '.env.local.example']) {
+  for (const filename of ['AGENTS.md', 'CLAUDE.md', 'CAPABILITIES.md', '.gitignore', '.env.local.example']) {
     const src = path.join(tplRoot, filename)
     const dst = path.join(targetDir, filename)
     if (fs.existsSync(src) && (force || !fs.existsSync(dst))) {
@@ -141,7 +141,7 @@ export async function runInitCommand(parsed: ParsedArgs): Promise<void> {
   const result = {
     ok: true,
     dir: targetDir,
-    files: ['AGENTS.md', 'CLAUDE.md', '.sealchat.json', '.gitignore', '.env.local.example', 'docs/INDEX.md', 'docs/catalog.json', '.agents/skills/'],
+    files: ['AGENTS.md', 'CLAUDE.md', 'CAPABILITIES.md', '.sealchat.json', '.gitignore', '.env.local.example', 'docs/INDEX.md', 'docs/catalog.json', '.agents/skills/'],
     ...(createdApp ? { app: createdApp } : {}),
   }
 
@@ -149,17 +149,12 @@ export async function runInitCommand(parsed: ParsedArgs): Promise<void> {
     json,
     text: [
       `Initialized AI-friendly SealChat workspace -> ${targetDir}`,
-      `Included: AGENTS.md, CLAUDE.md, .agents/skills/ (5 skills), docs/INDEX.md, .sealchat.json`,
+      `Included: AGENTS.md, CLAUDE.md, CAPABILITIES.md, .agents/skills/, docs/INDEX.md, .sealchat.json`,
       ...(createdApp ? [`Starter app created -> ${path.relative(targetDir, createdApp.dir)} (${createdApp.appId})`] : []),
       ``,
-      `Next steps:`,
-      `  1. Authenticate with your SealChat MCP API Key:`,
-      `     npx @sealchat/cli auth login --url https://your-sealchat.example`,
-      `  2. Scaffold a Channel App:`,
-      `     npx @sealchat/cli app create apps/my-app --template backend`,
-      `  3. Test locally & deploy via MCP:`,
-      `     npx @sealchat/cli app test apps/my-app --json`,
-      `     npx @sealchat/cli app deploy apps/my-app --world <WORLD_ID> --channel <CHANNEL_ID> --update --approve-requested`,
+      createdApp
+        ? `From the starter app directory, run: npx @sealchat/cli app test . --json`
+        : `Planning a Channel App? Read CAPABILITIES.md, then ask about the user's goal. Look up details only as needed.`,
     ].join('\n'),
   })
 }
