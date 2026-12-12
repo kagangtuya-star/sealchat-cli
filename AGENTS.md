@@ -2,6 +2,8 @@
 
 This repository is both the **`@sealchat/cli`** npm package and an AI-friendly SealChat extension development workspace.
 
+For local Channel App development and testing, prefer Node.js v24.15.0. Check `node -v` and retry on v24.15.0 if DevRuntime reports `CONTEXT_CHANGED: no active execution`.
+
 ## Check CLI Updates Before Use
 
 - Before the first SealChat CLI command in each task, check the latest published version: `npm view @sealchat/cli@latest version --prefer-online --registry=https://registry.npmjs.org/`. This reads metadata without installing packages.

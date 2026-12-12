@@ -2,9 +2,13 @@
 
 SealChat 开发者工具链、频道应用（Channel App）开发框架、发现式（Progressive Disclosure）开发文档与 Agent Skills，以及本地 **SealChat MCP CLI 封装**。
 
-无需将 47+ 个 MCP 工具塞进 AI Agent 上下文，也无需拉取 SealChat 主仓与 Go 环境——只需 Node.js ≥ 20 和一个 SealChat Personal API Key（`sc_mcp_...`），即可通过 `npx @sealchat/cli` 完成 **工作区初始化 → 应用创建 → 本地测试 → 打包 → MCP 一键部署 → 布局频道编排** 的全流程开发与 AI 自动化操作。
+无需将 47+ 个 MCP 工具塞进 AI Agent 上下文，也无需拉取 SealChat 主仓与 Go 环境——只需 **Node.js v24.15.0（推荐，最低要求 v20.11.0）** 和一个 SealChat Personal API Key（`sc_mcp_...`），即可通过 `npx @sealchat/cli` 完成 **工作区初始化 → 应用创建 → 本地测试 → 打包 → MCP 一键部署 → 布局频道编排** 的全流程开发与 AI 自动化操作。
 
 ## 快速开始
+
+本地开发和测试频道应用前，用 `node -v` 确认版本。使用 nvm 时可执行 `nvm use 24.15.0` 切换到推荐版本。
+
+> **Node.js 22 已知问题**：在 v22.23.5 上，CLI 0.1.2 的官方 `backend` 模板运行 `app test` 时会报 `CONTEXT_CHANGED: no active execution`，切换到 v24.15.0 后测试通过。
 
 ```bash
 # 1. 初始化 AI 友好的开发工作区（生成 AGENTS.md / CLAUDE.md / .agents/skills/ / docs 索引 / .sealchat.json）
