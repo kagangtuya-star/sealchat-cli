@@ -9,7 +9,7 @@ export interface ScenarioFile {
   worlds: Array<{
     id: string
     name?: string
-    channels: Array<{ id: string; name?: string; managers?: string[] }>
+    channels: Array<{ id: string; name?: string; managers?: string[]; readers?: string[] }>
     roles?: Record<string, WorldRole>
     apps?: Array<{ manifest: string | ChannelAppManifestV1; templateRef?: string; approve?: string[] | 'all'; enabled?: boolean; config?: Record<string, unknown>; secrets?: Record<string, string>; instances?: Array<{ id?: string; scope?: 'world' | 'channel'; channelId?: string; name?: string }> }>
   }>
@@ -24,6 +24,7 @@ export function loadScenario(server: DevServer, scenario: ScenarioFile, baseDir:
     for (const channel of spec.channels) world.createChannel(channel)
     for (const [userId, role] of Object.entries(spec.roles || {})) world.setRole(userId, role)
     for (const channel of spec.channels) {
+      if (channel.readers) world.readers.set(channel.id, new Set(channel.readers))
       for (const userId of channel.managers || []) world.setChannelManager(userId, channel.id, true)
     }
     for (const appSpec of spec.apps || []) {

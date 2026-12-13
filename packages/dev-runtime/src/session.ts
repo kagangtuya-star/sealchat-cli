@@ -36,7 +36,8 @@ export interface GatewayNotification {
 }
 
 const EVENT_TOPIC = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,63}$/
-const CONTEXT_SENSITIVE = (method: string) => method.startsWith('storage.') || method === 'members.list' || method === 'member.getCurrent'
+const isInterop = (method: string) => method.startsWith('apps.') || method.startsWith('interop.')
+const CONTEXT_SENSITIVE = (method: string) => isInterop(method) || method.startsWith('storage.') || method === 'members.list' || method === 'member.getCurrent'
   || method.startsWith('characters.') || method.startsWith('characterCard.') || method.startsWith('theater.character.')
   || method === 'permissions.getCurrent' || method === 'events.publish' || method === 'events.subscribe' || method === 'messages.send' || !!attachmentCapability(method)
   || method === 'backend.call' || method === 'realtime.send' || method === 'state.get'
@@ -112,8 +113,8 @@ export class HostSession {
     this.server.scheduler.schedule(this.server.scheduler.delay(this.client.faults), () => {
       const respond = (response: EmbedResponse) => this.respond(message, response, started)
       const attachment = attachmentCapability(message.method)
-      if (attachment || message.method === 'backend.call' || message.method === 'realtime.send' || message.method === 'state.get') {
-        const task = attachment ? this.attachmentCall(message, attachment) : this.backendCall(message)
+      if (attachment || isInterop(message.method) || message.method === 'backend.call' || message.method === 'realtime.send' || message.method === 'state.get') {
+        const task = attachment ? this.attachmentCall(message, attachment) : isInterop(message.method) ? this.interopCall(message) : this.backendCall(message)
         task.then(
           (result) => respond({ type: CHANNEL_EMBED_RESPONSE, version: 1, sessionId: this.id, requestId: message.requestId, ok: true, result: result === undefined ? null : result }),
           (error) => respond({ type: CHANNEL_EMBED_RESPONSE, version: 1, sessionId: this.id, requestId: message.requestId, ok: false, error: errorPayload(error) }),
@@ -146,6 +147,19 @@ export class HostSession {
         message: asset?.attachmentId ? `${asset.attachmentId} ${asset.filename || ''} ${asset.size ? `${asset.size} B` : ''}` : undefined })
       this.sink(response)
     })
+  }
+
+  private async interopCall(request: EmbedRequest) {
+    if (request.contextVersion !== this.contextVersion) throw new DevRuntimeError('CONTEXT_CHANGED')
+    const controller = new AbortController()
+    this.backendCalls.add(controller)
+    try {
+      return await this.server.interop.execute(this, request.method, request.params ?? {}, controller.signal)
+    } finally { this.backendCalls.delete(controller) }
+  }
+
+  cancelCalls() {
+    this.backendCalls.forEach((controller) => controller.abort())
   }
 
   private async attachmentCall(request: EmbedRequest, capability: string) {
@@ -382,7 +396,8 @@ export class HostSession {
     if (notify) this.emit('session.closed', null)
     this.closed = true
     this.topics.clear()
-    this.backendCalls.forEach((controller) => controller.abort())
+    this.cancelCalls()
+    this.server.interop.close(this)
     this.client.sessions.delete(this)
   }
 }
@@ -418,6 +433,7 @@ export class VirtualClient {
 
   // openSession is the host side of an app iframe in this client.
   openSession(instance: DevInstance, sink: HostSink) {
+    if (!this.world.canRead(this.user.id, this.channelId)) throw new DevRuntimeError('PERMISSION_DENIED')
     if (!instance.visibleIn(this.channel)) throw new DevRuntimeError('NOT_FOUND', 'app instance is not available in this channel')
     if (!instance.app.enabled) throw new DevRuntimeError('CAPABILITY_DENIED', 'app is disabled')
     const session = new HostSession(this, instance, sink)
@@ -449,7 +465,10 @@ export class VirtualClient {
   disconnect() {
     if (!this.connected) return
     this.connected = false
-    this.sessions.forEach((session) => session.emit('connection.changed', this.connectionState()))
+    this.sessions.forEach((session) => {
+      session.cancelCalls()
+      session.emit('connection.changed', this.connectionState())
+    })
     this.server.notify()
   }
 

@@ -4,7 +4,8 @@
 // number of clients (Node tests or real iframes) observe the same state.
 import { randomEmbedId } from '../../sdk/src/protocol'
 import type { ChannelAppManifestV1 } from '../../sdk/src/types'
-import { effectiveFrontendCapabilities, validateManifest } from '../../sdk/src/manifest'
+import { effectiveFrontendCapabilities, interopCapabilities, validateManifest } from '../../sdk/src/manifest'
+import { DevInterop } from './interop'
 import { Scheduler, type ClockMode } from './scheduler'
 import { DevRuntimeError, DevStorage, type StorageMutation, type StorageOwner } from './storage'
 import { type GatewayNotification, type HostSession, VirtualClient } from './session'
@@ -99,7 +100,7 @@ export class DevApp {
   // approve changes the world approval; open sessions see a new context and
   // backends restart in a new generation.
   approve(capabilities: string[]) {
-    const requested = [...(this.manifest.frontend.capabilities || []), ...(this.manifest.backend?.capabilities || [])]
+    const requested = [...(this.manifest.frontend.capabilities || []), ...(this.manifest.backend?.capabilities || []), ...interopCapabilities(this.manifest)]
     for (const capability of capabilities) if (!requested.includes(capability)) throw new DevRuntimeError('INVALID_PARAMS', `capability ${capability} was not requested`)
     this.approved = [...capabilities]
     this.world.server.sessionsOfApp(this).forEach((session) => session.contextChanged())
@@ -218,7 +219,7 @@ export class DevInstance {
     if ((type === 'realtime' || type === 'state') && (invocation.kind !== 'foreground' || !this.app.backendCapabilities().includes(type))) {
       throw new BackendError('CAPABILITY_DENIED')
     }
-    const permissions = invocation.kind === 'foreground' && this.app.backendCapabilities().includes('permissions.read')
+    const permissions = (invocation.kind === 'foreground' || invocation.kind === 'delegated') && this.app.backendCapabilities().includes('permissions.read')
       ? this.app.world.permissions(invocation.userId || '', invocation.channelId || '') : undefined
     return this.backend().invoke({ ...invocation, permissions }, { signal })
   }
@@ -256,7 +257,16 @@ class DevBackendHost implements BackendHost {
     const info = exec.info
     const server = this.server
     const owner = this.instance.owner()
-    const actor = info.kind === 'foreground' && info.userId ? info.userId : `channel_app:${this.instance.id}`
+    const actor = info.userId || `channel_app:${this.instance.id}`
+    if (info.kind === 'delegated') server.interop.checkLease(this.instance, info)
+    if (op === 'interop.publish') return server.interop.publish(this.instance, input.topic, input.payload)
+    if (op.startsWith('apps.')) {
+      const session = info.lease && server.backendLeases.get(info.lease)
+      if (!session || info.kind !== 'foreground' || session.instance !== this.instance || session.client.user.id !== info.userId)
+        throw new BackendError('USER_CONTEXT_REQUIRED')
+      return server.interop.execute(session, op, input, exec.signal)
+    }
+    if (info.kind === 'delegated' && op === 'permissions.getCurrent') return app.world.permissions(actor, info.channelId!)
     switch (op) {
       case 'capabilities.list': return app.backendCapabilities()
       case 'permissions.getCurrent':
@@ -370,6 +380,7 @@ export class DevChannel {
     if (!app.enabled) throw new DevRuntimeError('CAPABILITY_DENIED', 'app is disabled')
     const scope = options.scope || 'channel'
     const instance = new DevInstance(app, scope, scope === 'channel' ? this.id : undefined, options.name, options.id)
+    if (this.world.instances.has(instance.id)) throw new DevRuntimeError('INVALID_PARAMS', 'duplicate instance ID')
     this.world.instances.set(instance.id, instance)
     app.startBackends()
     this.world.server.notify()
@@ -387,6 +398,7 @@ export class DevWorld {
   readonly instances = new Map<string, DevInstance>()
   // Per-channel write bans (no text-send permission), independent of role.
   readonly mutedIn = new Map<string, Set<string>>()
+  readonly readers = new Map<string, Set<string>>()
   private readonly channelManagers = new Map<string, Set<string>>()
 
   constructor(server: DevServer, id: string, name: string) {
@@ -443,11 +455,15 @@ export class DevWorld {
     this.server.notify()
   }
 
+  canRead(userId: string, channelId: string) {
+    return !!this.role(userId) && this.channels.has(channelId) && (this.readers.get(channelId)?.has(userId) ?? true)
+  }
+
   // Spectators and muted users cannot write, like users without the
   // channel text-send permission in SealChat.
   canSend(userId: string, channelId: string) {
     const role = this.role(userId)
-    return !!role && role !== 'spectator' && !this.mutedIn.get(channelId)?.has(userId)
+    return this.canRead(userId, channelId) && role !== 'spectator' && !this.mutedIn.get(channelId)?.has(userId)
   }
 
   // installApp is the world approval step. A fresh import is disabled and
@@ -455,7 +471,7 @@ export class DevWorld {
   installApp(input: ChannelAppManifestV1 | { manifest: unknown }, options: { approve?: string[] | 'all'; enabled?: boolean; backend?: string; config?: Record<string, unknown>; secrets?: Record<string, string> } = {}) {
     const manifest = validateManifest('manifest' in input && !('schemaVersion' in input) ? input.manifest : input)
     for (const app of this.apps.values()) if (app.appId === manifest.id) throw new DevRuntimeError('INVALID_PARAMS', `app ${manifest.id} is already installed`)
-    const requested = [...(manifest.frontend.capabilities || []), ...(manifest.backend?.capabilities || [])]
+    const requested = [...(manifest.frontend.capabilities || []), ...(manifest.backend?.capabilities || []), ...interopCapabilities(manifest)]
     const approved = options.approve === 'all' ? requested : options.approve || []
     const app = new DevApp(this, manifest, [], options.enabled ?? approved.length > 0)
     app.approved = [...new Set(approved.filter((capability) => requested.includes(capability)))]
@@ -499,6 +515,7 @@ export class DevWorld {
 export interface DevServerOptions { seed?: number; clock?: ClockMode; inspectorLimit?: number; backendLimits?: Partial<BackendLimits> }
 
 export class DevServer {
+  readonly interop = new DevInterop(this)
   attachments?: import('./attachments').DevAttachments
   attachmentFault = ''
   reverseBackend?: import('./reverse').DevReverseBackend

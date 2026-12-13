@@ -21,8 +21,9 @@ import { types } from 'node:util'
 import { DevRuntimeError } from './storage'
 import type { ChannelAppUserPermissions } from '../../sdk/src/backend'
 import { collaboration } from './collaboration'
+import { interopSource } from './interop-source'
 
-export type ExecutionKind = 'foreground' | 'background' | 'external'
+export type ExecutionKind = 'foreground' | 'background' | 'external' | 'delegated'
 export type RuntimeState = 'starting' | 'running' | 'faulted' | 'stopped'
 
 export const BACKEND_PUBLIC_ERROR_CODES = [
@@ -30,6 +31,10 @@ export const BACKEND_PUBLIC_ERROR_CODES = [
   'CHANNEL_CONTEXT_REQUIRED', 'CONTEXT_CHANGED', 'SESSION_EXPIRED', 'REVISION_CONFLICT',
   'RUNTIME_BUSY', 'TIMEOUT', 'NOT_SUPPORTED', 'NOT_FOUND', 'PAYLOAD_TOO_LARGE',
   'QUOTA_EXCEEDED', 'RATE_LIMITED', 'CONFIG_REQUIRED', 'APP_ERROR', 'INTERNAL_ERROR',
+  'READ_ONLY', 'CALL_DEPTH_EXCEEDED', 'CALL_CYCLE_DETECTED', 'APP_NOT_FOUND', 'APP_AMBIGUOUS', 'APP_DISABLED',
+  'APP_NOT_READY', 'INSTANCE_NOT_FOUND', 'INSTANCE_MISMATCH', 'APP_BINDING_STALE', 'APP_DEPENDENCY_MISSING',
+  'APP_VERSION_INCOMPATIBLE', 'APP_METHOD_NOT_FOUND', 'APP_METHOD_NOT_EXPORTED', 'APP_STORAGE_DENIED', 'APP_EVENT_DENIED',
+  'IDEMPOTENCY_CONFLICT', 'RESULT_UNKNOWN',
 ] as const
 const isPublicCode = (code: string) => (BACKEND_PUBLIC_ERROR_CODES as readonly string[]).includes(code)
 
@@ -101,8 +106,18 @@ export interface BackendTarget {
   path?: string
 }
 
+// BackendCaller identifies who started a delegated execution (mirrors
+// channelapp.Caller); it is set by the host, never by script input.
+export interface BackendCaller {
+  type: 'app' | 'mcp'
+  appId?: string
+  instanceId?: string
+  channelId?: string
+}
+
 // BackendInvocation mirrors channelapp.Invocation. userId and lease are only
-// accepted for foreground executions and must come from the transport.
+// accepted for foreground and delegated executions and must come from the
+// transport; caller/readOnly/requestId only for delegated executions.
 export interface BackendInvocation {
   permissions?: ChannelAppUserPermissions
   kind: ExecutionKind
@@ -111,7 +126,21 @@ export interface BackendInvocation {
   channelId?: string
   lease?: string
   input?: unknown
+  caller?: BackendCaller
+  readOnly?: boolean
+  requestId?: string
 }
+
+// Host operations a delegated execution may not perform (maximum delegation
+// depth is one) and those a read-only execution may not perform; mirrors
+// channelapp.IsInteropOp / IsMutatingOp.
+export const isInteropOp = (op: string) => op.startsWith('apps.')
+const MUTATING_OPS = new Set(['storage.set', 'storage.delete', 'events.publish', 'events.publishChannel', 'events.publishTo',
+  'messages.send', 'net.fetch', 'external.ws.send', 'external.ws.close',
+  'apps.call', 'apps.storage.set', 'apps.storage.delete', 'apps.binding.set', 'apps.binding.delete', 'interop.publish'])
+export const isMutatingOp = (op: string) => MUTATING_OPS.has(op)
+export const interopEventTopic = (appId: string, topic: string) => `interop:${appId}:${topic}`
+const INTEROP_APP_ID = /^[A-Za-z0-9._-]{1,100}$/
 
 export interface BackendInstanceInfo {
   id: string
@@ -131,6 +160,9 @@ export interface BackendExecutionInfo {
   channelId?: string
   lease?: string
   deadline: number
+  caller?: BackendCaller
+  readOnly?: boolean
+  requestId?: string
 }
 
 // BackendExecution is the unforgeable record behind one invocation, timer
@@ -195,6 +227,9 @@ const truncateBytes = (text: string, max: number) => {
   while (cut > 0 && (buffer[cut] & 0xc0) === 0x80) cut--
   return buffer.subarray(0, cut).toString('utf8')
 }
+
+// Same field order as the Goja context: id first, then the snapshot.
+const permissionFields = (p?: ChannelAppUserPermissions) => p ? { worldRole: p.worldRole, canManageWorld: p.canManageWorld, canManageChannel: p.canManageChannel, canSendMessage: p.canSendMessage } : {}
 
 const newExecutionId = () => `x${randomBytes(12).toString('hex')}`
 
@@ -272,6 +307,9 @@ const BOOTSTRAP = `(function (native) {
     currentContext: wrap(native.currentContext),
   }
   const shared = (${collaboration})(root, wrap(native.requireInit))
+  const interop = (${interopSource})(api(native.interop), wrap(native.requireInit))
+  root.apps = interop.apps
+  root.interop = interop.interop
   helpers.realtime = shared.dispatch
   helpers.stateRead = shared.read
   globalThis.sealchat = freeze({ ...root, realtime: shared.realtime, state: shared.state })
@@ -413,9 +451,14 @@ export class NodeBackendRuntime {
     try {
       if (invocation.kind === 'foreground') {
         if (!invocation.userId || !invocation.lease) throw new BackendError('USER_CONTEXT_REQUIRED', 'foreground execution requires a session lease')
+      } else if (invocation.kind === 'delegated') {
+        if (!invocation.userId || !invocation.lease) throw new BackendError('USER_CONTEXT_REQUIRED', 'delegated execution requires a user and a delegation lease')
+        if (!invocation.caller || (invocation.caller.type !== 'app' && invocation.caller.type !== 'mcp')) throw new BackendError('INVALID_PARAMS', 'delegated execution requires a trusted caller')
+        if (invocation.target.type !== 'rpc') throw new BackendError('INVALID_PARAMS', 'delegated executions only run rpc handlers')
       } else if (invocation.kind === 'background' || invocation.kind === 'external') {
         if (invocation.userId || invocation.lease) throw new BackendError('INVALID_PARAMS', 'only foreground executions carry a user')
       } else throw new BackendError('INVALID_PARAMS', 'unknown execution kind')
+      if (invocation.kind !== 'delegated' && (invocation.caller || invocation.readOnly)) throw new BackendError('INVALID_PARAMS', 'only delegated executions carry a caller')
       let input: string | undefined
       if (invocation.input !== undefined) {
         try { input = JSON.stringify(invocation.input) } catch { throw new BackendError('INVALID_PARAMS', 'input must be JSON') }
@@ -558,16 +601,23 @@ export class NodeBackendRuntime {
       kind: info.kind,
       source: info.source,
       channelId: info.channelId || null,
-      executionUser: info.kind === 'foreground' && info.userId ? { ...info.permissions, id: info.userId } : null,
+      executionUser: (info.kind === 'foreground' || info.kind === 'delegated') && info.userId ? { id: info.userId, ...permissionFields(info.permissions) } : null,
       instance: { id: instance.id, appId: instance.appId, scope: instance.scope, worldId: instance.worldId, ownerChannelId: instance.ownerChannelId || null, generation: instance.generation },
       deadline: info.deadline,
+      ...(info.kind === 'delegated' && info.caller ? {
+        caller: { type: info.caller.type, appId: info.caller.appId || null, instanceId: info.caller.instanceId || null, channelId: info.caller.channelId || null },
+        readOnly: !!info.readOnly,
+        requestId: info.requestId || '',
+        worldId: instance.worldId,
+        instanceId: instance.id,
+      } : {}),
     }), connection)
   }
 
   private backgroundChannel() { return this.instance.scope === 'channel' ? this.instance.ownerChannelId || '' : '' }
 
-  private newExecution(kind: ExecutionKind, source: string, userId: string, channelId: string, lease: string, deadline: number, permissions?: ChannelAppUserPermissions): BackendExecution {
-    const exec: BackendExecution = new BackendExecution({ id: newExecutionId(), kind, source, userId: userId || undefined, channelId: channelId || undefined, lease: lease || undefined, deadline, permissions }, () => {
+  private newExecution(kind: ExecutionKind, source: string, userId: string, channelId: string, lease: string, deadline: number, permissions?: ChannelAppUserPermissions, delegated?: Pick<BackendExecutionInfo, 'caller' | 'readOnly' | 'requestId'>): BackendExecution {
+    const exec: BackendExecution = new BackendExecution({ id: newExecutionId(), kind, source, userId: userId || undefined, channelId: channelId || undefined, lease: lease || undefined, deadline, permissions, ...delegated }, () => {
       const item = this.pending.get(exec)
       if (item) this.finish(exec, undefined, new BackendError('TIMEOUT', 'execution deadline exceeded'), item)
     })
@@ -673,7 +723,11 @@ export class NodeBackendRuntime {
     }
     let channelId = inv.channelId || ''
     if (inv.kind !== 'foreground' && !channelId) channelId = this.backgroundChannel()
-    const exec = this.newExecution(inv.kind, target.type, inv.userId || '', channelId, inv.lease || '', deadline, inv.permissions)
+    const delegated = inv.kind === 'delegated'
+      ? { caller: Object.freeze({ ...inv.caller! }), readOnly: !!inv.readOnly, requestId: String(inv.requestId || '').slice(0, 128) }
+      : undefined
+    const exec = this.newExecution(inv.kind, delegated ? 'interop' : target.type, inv.userId || '', channelId, inv.lease || '', deadline,
+      inv.kind === 'foreground' || inv.kind === 'delegated' ? inv.permissions : undefined, delegated)
     this.runHandler(exec, fn, () => {
       const value = this.fromJSON(input)
       const connection = target.type === 'external.ws' ? this.externalConnection(value) : undefined
@@ -695,7 +749,11 @@ export class NodeBackendRuntime {
     if (!exec) return this.rejected(new BackendError('CONTEXT_CHANGED', 'no active execution'))
     if (!exec.alive()) return this.rejected(new BackendError('SESSION_EXPIRED', 'execution has ended'))
     if (op === 'messages.send' && exec.info.kind !== 'foreground') return this.rejected(new BackendError('USER_CONTEXT_REQUIRED', 'messages.send requires a foreground execution'))
-    const json = this.toJSON(args())
+    if (exec.info.kind === 'delegated' && isInteropOp(op)) return this.rejected(new BackendError('CALL_DEPTH_EXCEEDED', 'a delegated execution cannot call another app'))
+    if (exec.info.readOnly && isMutatingOp(op)) return this.rejected(new BackendError('READ_ONLY', `${op} is not allowed in a read-only execution`))
+    let built: Record<string, unknown>
+    try { built = args() } catch { return this.rejected(new BackendError('INVALID_PARAMS', 'invalid arguments')) }
+    const json = this.toJSON(built)
     if (json.error) return this.rejected(json.error)
     if (this.hostIO >= this.limits.maxHostIO) return this.rejected(new BackendError('RUNTIME_BUSY', 'too many host operations'))
     const deferred = this.helpers.deferred()
@@ -812,11 +870,43 @@ export class NodeBackendRuntime {
         this.handlers.start = this.requireFunction(fn)
       },
       currentContext: () => this.makeContext(this.current()),
+      interop: this.interopNatives(),
       setTimeout: (fn: unknown, delay: unknown, ...args: unknown[]) => this.setTimer(fn, delay, args, false),
       setInterval: (fn: unknown, delay: unknown, ...args: unknown[]) => this.setTimer(fn, delay, args, true),
       clearTimer: (id: unknown) => this.clearTimer(id),
       log: log('log'), info: log('info'), warn: log('warn'), error: log('error'), debug: log('debug'),
     }
+  }
+
+  // interopNatives backs sealchat.apps / sealchat.interop (interop.js, shared
+  // with Goja). Every native is one host operation taking one object;
+  // interop.on registers a handler under interopEventTopic(appId, topic).
+  private interopNatives() {
+    const pass = (op: string) => (input: unknown) => this.hostOp(op, () => {
+      if (input === null || typeof input !== 'object' || Array.isArray(input)) throw new BackendError('INVALID_PARAMS', 'arguments must be an object')
+      return input as Record<string, unknown>
+    })
+    const ops: Record<string, string> = {
+      list: 'apps.list', resolve: 'apps.resolve', describe: 'apps.describe', call: 'apps.call',
+      storageGet: 'apps.storage.get', storageList: 'apps.storage.list', storageSet: 'apps.storage.set', storageDelete: 'apps.storage.delete',
+      bindingList: 'apps.binding.list', bindingSet: 'apps.binding.set', bindingDelete: 'apps.binding.delete', publish: 'interop.publish',
+    }
+    const natives: Record<string, (...args: any[]) => unknown> = {}
+    for (const [name, op] of Object.entries(ops)) natives[name] = pass(op)
+    natives.on = (appId: unknown, topic: unknown, fn: unknown) => {
+      this.requireInit()
+      const handler = this.requireFunction(fn)
+      const app = String(appId)
+      const name = String(topic)
+      if (!INTEROP_APP_ID.test(app) || !TOPIC.test(name)) this.throwError(new BackendError('INVALID_PARAMS', 'invalid interop event'))
+      const key = interopEventTopic(app, name)
+      const list = this.handlers.events.get(key) || []
+      if (!this.handlers.events.has(key) && this.handlers.events.size >= 64) this.throwError(new BackendError('QUOTA_EXCEEDED', 'too many event topics'))
+      if (list.length >= 8) this.throwError(new BackendError('QUOTA_EXCEEDED', `too many handlers for ${name}`))
+      list.push(handler)
+      this.handlers.events.set(key, list)
+    }
+    return natives
   }
 
   private freezeRegistrations() {
@@ -840,6 +930,7 @@ export class NodeBackendRuntime {
 
   private setTimer(fn: unknown, delay: unknown, args: unknown[], repeat: boolean) {
     if (this.initializing) this.throwError(new BackendError('NOT_SUPPORTED', 'timers cannot start during module initialization'))
+    if (this.current()?.info.readOnly) this.throwError(new BackendError('READ_ONLY', 'read-only executions cannot schedule deferred work'))
     if (typeof fn !== 'function') this.throwError(new BackendError('INVALID_PARAMS', 'timer callback must be a function'))
     if (this.timers.size >= this.limits.maxTimers) this.throwError(new BackendError('RUNTIME_BUSY', 'too many timers'))
     const ms = Math.min(24 * 3600 * 1000, Math.max(repeat ? 10 : 1, this.toInteger(delay)))
@@ -851,6 +942,7 @@ export class NodeBackendRuntime {
   }
 
   private clearTimer(value: unknown) {
+    if (this.current()?.info.readOnly) this.throwError(new BackendError('READ_ONLY', 'read-only executions cannot cancel timers'))
     const id = this.toInteger(value)
     const item = this.timers.get(id)
     if (item) {
@@ -897,6 +989,7 @@ export class NodeBackendRuntime {
     const exec = this.current()
     if (this.initializing) return this.rejected(new BackendError('NOT_SUPPORTED', 'network is unavailable during module initialization'))
     if (!exec) return this.rejected(new BackendError('CONTEXT_CHANGED', 'no active execution'))
+    if (exec.info.readOnly) return this.rejected(new BackendError('READ_ONLY', 'read-only executions cannot open sockets'))
     if (!exec.alive()) return this.rejected(new BackendError('SESSION_EXPIRED', 'execution has ended'))
     if (this.sockets.size >= this.limits.maxSockets) return this.rejected(new BackendError('RUNTIME_BUSY', 'too many sockets'))
     const onMessage = this.helpers.get(options, 'onMessage')
@@ -963,6 +1056,7 @@ export class NodeBackendRuntime {
       send: (data: unknown) => {
         const exec = this.current()
         if (item.closed || !item.socket || !exec || !exec.alive()) return this.rejected(new BackendError('SESSION_EXPIRED', 'socket or execution is closed'))
+        if (exec.info.readOnly) return this.rejected(new BackendError('READ_ONLY', 'read-only executions cannot send socket frames'))
         const text = this.helpers.text(data)
         if (byteLength(text) > this.limits.maxPayloadBytes) return this.rejected(new BackendError('PAYLOAD_TOO_LARGE', `frame exceeds ${this.limits.maxPayloadBytes} bytes`))
         if (this.hostIO >= this.limits.maxHostIO) return this.rejected(new BackendError('RUNTIME_BUSY', 'too many host operations'))
@@ -976,6 +1070,7 @@ export class NodeBackendRuntime {
         return deferred.promise
       },
       close: (code: unknown, reason: unknown) => {
+        if (this.current()?.info.readOnly) this.throwError(new BackendError('READ_ONLY', 'read-only executions cannot close sockets'))
         if (!item.closed && item.socket) {
           item.closed = true
           item.socket.close(this.toInteger(code) || 1000, reason === undefined ? '' : truncateBytes(this.helpers.text(reason), 120))
