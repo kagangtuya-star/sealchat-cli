@@ -4,6 +4,8 @@ import {
   buildApp,
   checkBackendWithGoja,
   createChannelApp,
+  generateReleaseManifest,
+  initGitHubReleaseWorkflow,
   listAppTemplates,
   packApp,
   readBackendLimits,
@@ -23,7 +25,8 @@ Full Channel App development, local testing, packaging, and MCP deployment workf
 
 Local commands:
   templates                       List available starter templates
-  create <dir> [--template ...]   Scaffold a new Channel App project
+  create <dir> [--template ...] [--with-github-release]
+                                  Scaffold a new Channel App project
   validate [dir]                  Validate manifest.json against schema v1
   dev [dir] [--workspace] [--port 5180] [--static] [--limits <file>]
   assets <list|stats|verify|gc> [dir] [--dry-run|--apply]
@@ -36,6 +39,15 @@ Local commands:
                                   Verify backend/worker.js (Node adapter + optional Goja binary)
   pack [dir] [--dist <dir>] [--out <zip>] [--no-build] [--limits <file>]
                                   Build and package deterministic ZIP with SHA-256
+  init-release [dir] [--app-dir <rel>] [--workflow <path>] [--force]
+                                  Generate FVTT-style GitHub Actions release workflow (.github/workflows/sealchat-app-release.yml)
+  release-manifest [dir] [--zip <zip>] [--out <sealchat-app.json>]
+                         [--repo <owner/repo>] [--tag <vX.Y.Z>]
+                         [--download-url <https://...>] [--manifest-url <https://...>]
+                         [--release-url <https://...>] [--pinned-manifest-url]
+                         [--changelog <text> | --changelog-file <path>]
+                         [--min-sealchat-version <v>] [--prerelease] [--pack]
+                                  Generate sealchat-app.json external release manifest for URL install & auto-update
 
 Remote MCP deployment commands:
   sync-limits [dir] [--out .sealchat/limits.json]
@@ -176,6 +188,7 @@ export async function runAppCommand(parsed: ParsedArgs): Promise<void> {
         template: getStringFlag(parsed.flags, 'template', 't'),
         appId: getStringFlag(parsed.flags, 'id', 'app-id'),
         appName: getStringFlag(parsed.flags, 'name'),
+        withGithubRelease: getBoolFlag(parsed.flags, 'with-github-release'),
         force: getBoolFlag(parsed.flags, 'force'),
       })
       printOutput(res, {
@@ -241,6 +254,77 @@ export async function runAppCommand(parsed: ParsedArgs): Promise<void> {
       printOutput({ ok: true, ...result }, {
         json,
         text: `packed ${result.entries.length} files -> ${path.relative(process.cwd(), result.zipPath)} (${result.bytes} bytes, sha256 ${result.sha256})`,
+      })
+      return
+    }
+
+    case 'init-release': {
+      const projectDir = path.resolve(rest[0] || '.')
+      readProjectManifest(projectDir)
+      const res = initGitHubReleaseWorkflow({
+        projectDir,
+        appDir: getStringFlag(parsed.flags, 'app-dir'),
+        workflowPath: getStringFlag(parsed.flags, 'workflow'),
+        force: getBoolFlag(parsed.flags, 'force'),
+      })
+      printOutput({ ok: true, ...res }, {
+        json,
+        text: [
+          `Generated GitHub Actions release workflow: ${path.relative(process.cwd(), res.workflowPath)}`,
+          `APP_DIR: ${res.appDir}`,
+          `Next: push to GitHub and publish a Release (e.g. tag v1.0.0) to attach the ZIP + sealchat-app.json automatically.`,
+        ].join('\n'),
+      })
+      return
+    }
+
+    case 'release-manifest': {
+      const projectDir = path.resolve(rest[0] || '.')
+      let zipPath = getStringFlag(parsed.flags, 'zip')
+      if (!zipPath) {
+        const manifest = readProjectManifest(projectDir)
+        const distDir = path.resolve(getStringFlag(parsed.flags, 'dist') || path.join(projectDir, 'dist'))
+        const defaultZip = path.join(distDir, 'pack', `${manifest.id}-${manifest.version || '0.0.0'}.zip`)
+        if (getBoolFlag(parsed.flags, 'pack') || !fs.existsSync(defaultZip)) {
+          const limitsFile = detectLimitsFile(projectDir, getStringFlag(parsed.flags, 'limits'))
+          const limits = readBackendLimits(limitsFile)
+          if (!getBoolFlag(parsed.flags, 'no-build') || !fs.existsSync(path.join(distDir, 'manifest.json'))) {
+            await buildApp(projectDir, { outDir: distDir, logLevel: json ? 'silent' : 'warn', limits })
+          }
+          const packed = await packApp(distDir, { limits })
+          zipPath = packed.zipPath
+        } else {
+          zipPath = defaultZip
+        }
+      }
+      const res = generateReleaseManifest(projectDir, {
+        zipPath,
+        outPath: getStringFlag(parsed.flags, 'out'),
+        repo: getStringFlag(parsed.flags, 'repo'),
+        tag: getStringFlag(parsed.flags, 'tag'),
+        downloadUrl: getStringFlag(parsed.flags, 'download-url'),
+        manifestUrl: getStringFlag(parsed.flags, 'manifest-url'),
+        releaseUrl: getStringFlag(parsed.flags, 'release-url'),
+        pinnedManifestUrl: getBoolFlag(parsed.flags, 'pinned-manifest-url'),
+        assetName: getStringFlag(parsed.flags, 'asset-name'),
+        changelog: getStringFlag(parsed.flags, 'changelog'),
+        changelogFile: getStringFlag(parsed.flags, 'changelog-file'),
+        publishedAt: getStringFlag(parsed.flags, 'published-at'),
+        prerelease: parseOptionalBoolFlag(parsed.flags, 'prerelease'),
+        minSealChatVersion: getStringFlag(parsed.flags, 'min-sealchat-version'),
+        maxSealChatVersion: getStringFlag(parsed.flags, 'max-sealchat-version'),
+        summary: getStringFlag(parsed.flags, 'summary'),
+        description: getStringFlag(parsed.flags, 'description'),
+      })
+      printOutput({ ok: true, ...res }, {
+        json,
+        text: [
+          `Generated release manifest -> ${path.relative(process.cwd(), res.outPath)}`,
+          `  id: ${res.manifest.id}@${res.manifest.version}`,
+          `  downloadUrl: ${res.manifest.downloadUrl}`,
+          res.manifest.manifestUrl ? `  manifestUrl: ${res.manifest.manifestUrl}` : '',
+          `  sha256: ${res.manifest.sha256}`,
+        ].filter(Boolean).join('\n'),
       })
       return
     }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-13T09:43:21.351Z",
-  "upstreamCommit": null,
+  "generatedAt": "2026-12-13T16:40:10.748Z",
+  "upstreamCommit": "ae3243bc6ba2ff6aff7bad4e184a8c5779141897",
   "docs": [
     {
       "id": "channel-app-readme",
@@ -18,8 +18,8 @@
       "summary": "频道应用本地 CLI 源码联调、热更新、受管附件、打包、后台预算、外部网关与反向连接开发说明。",
       "file": "docs/upstream/channel-app-dev-tools.md",
       "upstreamPath": "doc/channel-app-dev-tools.md",
-      "bytes": 18130,
-      "lines": 169,
+      "bytes": 18635,
+      "lines": 173,
       "headings": [
         {
           "level": 1,
@@ -57,19 +57,24 @@
           "line": 116
         },
         {
+          "level": 3,
+          "title": "GitHub 自动发布与内置更新",
+          "line": 122
+        },
+        {
           "level": 2,
           "title": "后台预算与部署配置",
-          "line": 124
+          "line": 128
         },
         {
           "level": 2,
           "title": "外部系统接入",
-          "line": 148
+          "line": 152
         },
         {
           "level": 2,
           "title": "测试与 SDK",
-          "line": 158
+          "line": 162
         }
       ]
     },
@@ -631,6 +636,96 @@
           "level": 2,
           "title": "本地工作区",
           "line": 93
+        }
+      ]
+    },
+    {
+      "id": "channel-app-release-guide",
+      "title": "SealChat 频道应用发布与远程更新指南",
+      "category": "channel-app",
+      "tags": [
+        "channel-app",
+        "release",
+        "github-actions",
+        "update",
+        "sealchat-app.json",
+        "mirror"
+      ],
+      "summary": "频道应用 GitHub Actions 自动打包发布（sealchat-app.json）、URL 安装、镜像加速与内置更新回滚指南。",
+      "file": "docs/upstream/channel-app-release-guide.md",
+      "upstreamPath": "doc/channel-app-release-guide.md",
+      "bytes": 10533,
+      "lines": 206,
+      "headings": [
+        {
+          "level": 1,
+          "title": "SealChat 频道应用发布与远程更新指南",
+          "line": 1
+        },
+        {
+          "level": 2,
+          "title": "一、快速配置 GitHub Actions 自动发布",
+          "line": 14
+        },
+        {
+          "level": 3,
+          "title": "1. 新建应用时直接生成工作流",
+          "line": 16
+        },
+        {
+          "level": 3,
+          "title": "2. 为已有应用初始化发布工作流",
+          "line": 22
+        },
+        {
+          "level": 3,
+          "title": "3. 发布一个新版本",
+          "line": 42
+        },
+        {
+          "level": 2,
+          "title": "二、配置发布与市场元数据（`package.json`）",
+          "line": 59
+        },
+        {
+          "level": 2,
+          "title": "三、`sealchat-app.json` 发布清单规范（Schema v1）",
+          "line": 90
+        },
+        {
+          "level": 3,
+          "title": "字段要点",
+          "line": 131
+        },
+        {
+          "level": 2,
+          "title": "四、手动生成清单与自建 HTTPS 托管",
+          "line": 152
+        },
+        {
+          "level": 2,
+          "title": "五、在 SealChat 中通过链接安装与更新",
+          "line": 173
+        },
+        {
+          "level": 3,
+          "title": "1. 所有安装入口",
+          "line": 175
+        },
+        {
+          "level": 3,
+          "title": "2. GitHub 镜像加速与自动回退",
+          "line": 181
+        },
+        {
+          "level": 3,
+          "title": "3. 自动检查更新、权限审核与回滚",
+          "line": 188
+        },
+        {
+          "level": 3,
+          "title": "4. 服务端配置项（`config.yaml`）",
+          "line": 195
         }
       ]
     },
@@ -1376,8 +1471,8 @@
       "summary": "Channel Embed API 开发指南：受控 iframe 嵌入应用、权限、存储与事件。",
       "file": "docs/upstream/channel-embed-api-developer-guide.md",
       "upstreamPath": "doc/channel-embed-api-developer-guide.md",
-      "bytes": 46352,
-      "lines": 962,
+      "bytes": 46666,
+      "lines": 964,
       "headings": [
         {
           "level": 1,
@@ -1462,22 +1557,22 @@
         {
           "level": 3,
           "title": "Client 通用方法",
-          "line": 606
+          "line": 608
         },
         {
           "level": 2,
           "title": "4. 错误处理",
-          "line": 619
+          "line": 621
         },
         {
           "level": 2,
           "title": "5. 最小 HTML 示例",
-          "line": 651
+          "line": 653
         },
         {
           "level": 2,
           "title": "6. 开发约定",
-          "line": 951
+          "line": 953
         }
       ]
     },

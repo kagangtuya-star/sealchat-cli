@@ -90,15 +90,20 @@ Optional test case assertions:
 - `capture`: extract result fields by dot-path (e.g. `{"snapId": "snapshot.id"}`) and reuse via `${vars.snapId}` in later `params`, `key`, `value`, `payload`, `topic`, `method`.
 - `expectEvent`: `{ "client": "bob", "topic": "counter.updated", "timeoutMs": 2000, "expectSubset": { "count": 1 } }` to verify real-time event broadcast to another client.
 
-## 4. Deployment & Conflict Recovery
+## 4. Deployment, Public Release & Conflict Recovery
 
-- First install: omit `--update` (or pass `--update` to make deployments idempotent).
+- First install via MCP: omit `--update` (or pass `--update` to make deployments idempotent).
 - If `world_install` fails at `stage: "configure"` or `stage: "instance"`, the ZIP was already consumed and `details.worldAppId` is returned — fix config/args and call `sealchat mcp call channel_app_manage --input '{"operation":"world_configure",...}'` or re-run `app deploy --update`.
 - For platform-level template release (requires `channel_app:admin` + platform admin role):
   `npx @sealchat/cli app publish-template apps/my-app --update-by-app-id --json`
+- For public GitHub Releases distribution (FVTT-style `sealchat-app.json` URL install & built-in auto-update):
+  - Generate workflow: `npx @sealchat/cli app init-release apps/my-app` (or create with `--with-github-release`)
+  - Generate release manifest locally / in CI: `npx @sealchat/cli app release-manifest apps/my-app --zip <zip> --repo <owner/repo> --tag v1.0.0 --json`
+  - Full spec: `npx @sealchat/cli docs read channel-app-release-guide`
 
 ## 5. On-Demand Reference Lookups
 
 - Dev host, limits & external gateway details: `npx @sealchat/cli docs read channel-app-readme`
+- Release manifest (`sealchat-app.json`), GitHub Actions & URL auto-update guide: `npx @sealchat/cli docs read channel-app-release-guide`
 - Full framework design & SDK protocol: `npx @sealchat/cli docs search <topic>` then `npx @sealchat/cli docs read channel-app-framework --section "<heading>"`
 - MCP deployment schema: `npx @sealchat/cli mcp schema channel_app_manage --op world_install`

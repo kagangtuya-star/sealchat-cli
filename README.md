@@ -45,7 +45,7 @@ npx @sealchat/cli app deploy apps/my-counter \
 | --- | --- | --- |
 | `init` | 初始化 AI 友好开发工作区 | `npx @sealchat/cli init my-ws --with-app demo --template backend` |
 | `auth` | 管理 MCP 凭据与多环境 Profile | `sealchat auth login --url ... --token ...` / `sealchat auth status --json` |
-| `app` | 频道应用全生命周期与一键部署 | `create` / `validate` / `dev` / `test` / `build` / `pack` / `sync-limits` / `deploy` / `publish-template` |
+| `app` | 频道应用全生命周期、一键部署与 GitHub 发布 | `create` / `validate` / `dev` / `test` / `build` / `pack` / `init-release` / `release-manifest` / `sync-limits` / `deploy` / `publish-template` |
 | `mcp` | 全量 47+ MCP 工具 CLI 封装与文件上传 | `mcp tools` / `mcp schema <tool> --op <op>` / `mcp call <tool>` / `mcp upload <file> --upload-profile channel_app` |
 | `workbench` | 布局频道网格编辑、预设应用与演示控制 | `get` / `catalog` / `export` / `patch` / `apply` / `mode` / `present` |
 | `docs` | 发现式文档与 Agent Skills 增量检索 | `docs index` / `docs search <关键词>` / `docs read <id> --section "<标题>"` / `docs skills` |
@@ -82,6 +82,18 @@ sealchat app create apps/progress --template realtime
 sealchat app test apps/progress --json
 sealchat docs read channel-app-readme --section "实时协作与频道热状态"
 ```
+
+## 发布频道应用（GitHub Releases + 自动更新）
+
+SealChat 支持类似 FVTT MOD 的远程清单分发。为应用生成 GitHub Actions 发布工作流：
+
+```bash
+# 新建应用时附带工作流，或为已有项目生成
+npx @sealchat/cli app create my-app --template backend --with-github-release
+npx @sealchat/cli app init-release .
+```
+
+在 GitHub 发布 Release（如标签 `v1.0.0`）后，Actions 会自动完成校验、测试、确定性打包，并上传 `<appId>-1.0.0.zip` 与 `sealchat-app.json`。用户在 SealChat 中粘贴永久链接 `https://github.com/<owner>/<repo>/releases/latest/download/sealchat-app.json` 即可安装并自动接收更新提示与一键升级。详见 `sealchat docs read channel-app-release-guide`。
 
 ## 发现式文档与 AI 友好架构
 

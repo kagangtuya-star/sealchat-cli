@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { packageRoot } from './paths'
+import { initGitHubReleaseWorkflow } from './release'
 
 export interface TemplateInfo {
   id: string
@@ -51,6 +52,7 @@ export interface CreateAppOptions {
   appId?: string
   appName?: string
   includeAgentGuides?: boolean
+  withGithubRelease?: boolean
   force?: boolean
 }
 
@@ -111,6 +113,15 @@ export function createChannelApp(options: CreateAppOptions): CreateAppResult {
   const insideWorkspace = hasParentAgentGuide(path.dirname(targetDir))
   if (options.includeAgentGuides ?? !insideWorkspace) {
     writeStandaloneAppAgentGuides(targetDir, appId, appName)
+  }
+
+  if (options.withGithubRelease) {
+    initGitHubReleaseWorkflow({
+      projectDir: targetDir,
+      workflowPath: path.join(targetDir, '.github/workflows/sealchat-app-release.yml'),
+      appDir: '.',
+      force: options.force,
+    })
   }
 
   return {

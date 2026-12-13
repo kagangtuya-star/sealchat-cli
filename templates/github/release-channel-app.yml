@@ -1,0 +1,137 @@
+name: Release SealChat Channel App
+
+# Trigger automatically when a GitHub Release is published (FVTT MOD-style distribution).
+# Users install or update your app in SealChat using the permanent manifest URL:
+#   https://github.com/<owner>/<repo>/releases/latest/download/sealchat-app.json
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to rebuild and upload assets to (e.g. v1.0.0)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  APP_DIR: "{{APP_DIR}}"
+  CLI_PACKAGE: "@sealchat/cli@latest"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ github.event.release.tag_name || inputs.tag }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install project dependencies (if package.json exists)
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          elif [ -f package.json ]; then
+            npm install
+          fi
+
+      - name: Resolve release tag and sync manifest version in workspace
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_PRE: ${{ github.event.release.prerelease }}
+        run: |
+          TAG="${RELEASE_TAG:-$INPUT_TAG}"
+          if [ -z "$TAG" ]; then
+            echo "Missing release tag" >&2
+            exit 1
+          fi
+          VERSION="${TAG#v}"
+          VERSION="${VERSION#V}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          if [ "$RELEASE_PRE" = "true" ] || [[ "$VERSION" == *-* ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+          node -e '
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const appDir = process.env.APP_DIR || ".";
+            const manifestPath = path.join(appDir, "manifest.json");
+            const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+            manifest.version = process.argv[1];
+            fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+            console.log(`Synced ${manifestPath} version -> ${manifest.version} (id=${manifest.id})`);
+          ' "$VERSION"
+
+      - name: Validate & test Channel App
+        run: |
+          npx --yes "${CLI_PACKAGE}" app validate "${APP_DIR}" --json
+          npx --yes "${CLI_PACKAGE}" app test "${APP_DIR}" --json
+
+      - name: Pack deterministic ZIP and generate sealchat-app.json
+        id: pack
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          PRERELEASE: ${{ steps.meta.outputs.prerelease }}
+        run: |
+          PACK_JSON=$(npx --yes "${CLI_PACKAGE}" app pack "${APP_DIR}" --json)
+          echo "$PACK_JSON"
+          ZIP_PATH=$(node -e 'const d = JSON.parse(process.argv[1]); console.log(d.zipPath);' "$PACK_JSON")
+          MANIFEST_ARGS=(
+            app release-manifest "${APP_DIR}"
+            --zip "$ZIP_PATH"
+            --repo "${GITHUB_REPOSITORY}"
+            --tag "$TAG"
+            --json
+          )
+          if [ "$PRERELEASE" = "true" ]; then
+            MANIFEST_ARGS+=(--prerelease)
+          fi
+          REL_JSON=$(npx --yes "${CLI_PACKAGE}" "${MANIFEST_ARGS[@]}")
+          echo "$REL_JSON"
+          OUT_JSON=$(node -e 'const d = JSON.parse(process.argv[1]); console.log(d.outPath);' "$REL_JSON")
+          INSTALL_URL=$(node -e 'const d = JSON.parse(process.argv[1]); console.log(d.manifest.manifestUrl || "");' "$REL_JSON")
+          ZIP_SHA=$(node -e 'const d = JSON.parse(process.argv[1]); console.log(d.manifest.sha256 || "");' "$REL_JSON")
+          echo "zip_path=${ZIP_PATH}" >> "$GITHUB_OUTPUT"
+          echo "manifest_path=${OUT_JSON}" >> "$GITHUB_OUTPUT"
+          echo "install_url=${INSTALL_URL}" >> "$GITHUB_OUTPUT"
+          echo "sha256=${ZIP_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload ZIP and sealchat-app.json to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          ZIP_PATH: ${{ steps.pack.outputs.zip_path }}
+          MANIFEST_PATH: ${{ steps.pack.outputs.manifest_path }}
+        run: |
+          gh release upload "$TAG" "$ZIP_PATH" "$MANIFEST_PATH" --clobber
+
+      - name: Write release summary
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          INSTALL_URL: ${{ steps.pack.outputs.install_url }}
+          ZIP_SHA: ${{ steps.pack.outputs.sha256 }}
+        run: |
+          {
+            echo "### SealChat Channel App Released (\`${TAG}\`)"
+            echo ""
+            echo "Permanent install & auto-update URL (paste into SealChat → 添加应用 → 从链接安装):"
+            echo ""
+            echo '```'
+            echo "${INSTALL_URL}"
+            echo '```'
+            echo ""
+            echo "- ZIP SHA-256: \`${ZIP_SHA}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -34,6 +34,14 @@
       "summary": "同世界跨应用调用、实例解析、授权、存储 CAS、事件、绑定及多应用联调。"
     },
     {
+      "id": "channel-app-release-guide",
+      "from": "doc/channel-app-release-guide.md",
+      "to": "docs/upstream/channel-app-release-guide.md",
+      "category": "channel-app",
+      "tags": ["channel-app", "release", "github-actions", "update", "sealchat-app.json", "mirror"],
+      "summary": "频道应用 GitHub Actions 自动打包发布（sealchat-app.json）、URL 安装、镜像加速与内置更新回滚指南。"
+    },
+    {
       "id": "mcp",
       "from": "doc/mcp.md",
       "to": "docs/upstream/mcp.md",

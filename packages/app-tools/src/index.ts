@@ -12,6 +12,14 @@ export {
 } from './build'
 export { buildDevHost, defaultScenario, ensureDevHostDir, startDev, type DevSession } from './dev'
 export { packApp, PACK_LIMITS, type PackResult } from './pack'
+export {
+  generateReleaseManifest,
+  initGitHubReleaseWorkflow,
+  type GenerateReleaseManifestOptions,
+  type GenerateReleaseManifestResult,
+  type InitReleaseWorkflowOptions,
+  type InitReleaseWorkflowResult,
+} from './release'
 export { dependencyPackageDir, getCacheDir, packageRoot, resolveDep } from './paths'
 export {
   createChannelApp,

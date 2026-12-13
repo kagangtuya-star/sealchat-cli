@@ -23,7 +23,8 @@
   "exports": {
     ".": "./dist/cli/index.mjs",
     "./sdk": "./packages/sdk/src/index.ts",
-    "./manifest-schema": "./packages/sdk/schema/manifest-v1.schema.json"
+    "./manifest-schema": "./packages/sdk/schema/manifest-v1.schema.json",
+    "./release-manifest-schema": "./packages/sdk/schema/release-manifest-v1.schema.json"
   },
   "files": [
     "dist/cli/bin.mjs",

@@ -17,6 +17,8 @@ sealchat docs skills                     # 列出全部内置 Agent Skills
 ### 1. 频道应用（Channel App）
 - `channel-app-readme`：本地 CLI 源码联调、热更新、受管附件、打包、后台预算、外部网关与反向连接
 - `channel-app-framework`：Manifest v1、SDK、Goja 执行器、存储与 Three.js 复用完整工程规范
+- `channel-app-interop`：同世界跨应用调用、实例解析、授权、存储 CAS、事件、绑定及多应用联调
+- `channel-app-release-guide`：GitHub Actions 自动发布（`sealchat-app.json`）、URL 安装、镜像加速与内置更新回滚指南
 - 对应技能：`skills/sealchat-channel-app/SKILL.md`
 
 ### 2. MCP 与自动化
