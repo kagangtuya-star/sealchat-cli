@@ -34,11 +34,20 @@ test('generated launcher selects a checkout, fails closed and restarts on the sa
   config(packageRoot)
   const stats = run('app', 'assets', 'stats', '.', '--json')
   assert.deepEqual(JSON.parse(stats.stdout), { count: 0, bytes: 0 })
-  const reserve = net.createServer().listen(0, '127.0.0.1')
-  await once(reserve, 'listening')
-  const port = (reserve.address() as net.AddressInfo).port
-  reserve.close()
-  await once(reserve, 'close')
+  // Request the first port Vite would otherwise take for an internal server.
+  let port = 5173
+  for (;;) {
+    const reserve = net.createServer().listen(port, '127.0.0.1')
+    try {
+      await once(reserve, 'listening')
+      reserve.close()
+      await once(reserve, 'close')
+      break
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE' || port >= 5300) throw error
+      port++
+    }
+  }
   const child = fork(entry, ['app', 'dev', '.', '--port', String(port)], { cwd, env, silent: true })
   const exited = once(child, 'exit')
   shutdown = async () => {

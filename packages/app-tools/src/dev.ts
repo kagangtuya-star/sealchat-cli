@@ -98,10 +98,13 @@ export async function startDev(
   const hostRoot = path.join(packageRoot, 'packages/dev-host')
   const live = options.liveHost && !options.hostDir && !options.static
   const hostDir = live ? hostRoot : await ensureDevHostDir(options.hostDir)
+  // Vite scans upward from 5173 even for port 0. Keep the public Dev Host
+  // port out of that scan while leaving room for both internal servers.
+  const vitePort = options.port && options.port >= 5173 && options.port < 65000 ? options.port + 1 : 0
   const host = live ? await createServer({
     root: hostRoot, configFile: false, logLevel: 'warn', plugins: [vue()],
     cacheDir: getCacheDir(projectDir, 'vite-host'),
-    server: { host: '127.0.0.1', port: 0, cors: { origin: /^http:\/\/127\.0\.0\.1:\d+$/ },
+    server: { host: '127.0.0.1', port: vitePort, cors: { origin: /^http:\/\/127\.0\.0\.1:\d+$/ },
       fs: { allow: [hostRoot, path.join(packageRoot, 'packages/sdk'), path.join(packageRoot, 'node_modules')] } },
   }) : undefined
   await host?.listen()
@@ -120,7 +123,7 @@ export async function startDev(
       cacheDir: getCacheDir(projectDir, `vite-dev-${manifest.id.replace(/[^A-Za-z0-9._-]/g, '_')}`),
       plugins: [sealchatChannelApp({ projectDir }), vue()],
       optimizeDeps: { exclude: ['@sealchat/channel-app-sdk'] },
-      server: { host: '127.0.0.1', port: 0, cors: { origin: '*' },
+      server: { host: '127.0.0.1', port: vitePort, cors: { origin: '*' },
         fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.sealchat-dev/**', '**/.sealchat.local.json'] },
         watch: { ignored: ['**/.sealchat-dev/**', '**/.sealchat-cache/**'] } },
     })
