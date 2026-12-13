@@ -15,6 +15,7 @@ import { getBoolFlag, getStringFlag, type ParsedArgs } from '../args'
 import { printOutput } from '../output'
 import { createClientFromFlags } from './mcp'
 import { DevAttachments } from '../../../dev-runtime/src/attachments'
+import { INTEROP_SUBCOMMANDS, INTEROP_USAGE, runAppInteropCommand } from './app-interop'
 
 const USAGE = `sealchat app <command> [dir]
 
@@ -51,8 +52,11 @@ Remote MCP deployment commands:
                                   Publish or update a platform-level template (requires channel_app:admin)
   list --world <W>                List installed world channel apps
   inspect --world <W> (--world-app-id <id> | --app-id <id>) [--instances]
+                                  World app record (inspect <appId> describes interop exports)
   uninstall --world <W> --world-app-id <id>
-  token-reset --world <W> --world-app-id <id> [--save-token-file <path>]`
+  token-reset --world <W> --world-app-id <id> [--save-token-file <path>]
+
+${INTEROP_USAGE}`
 
 function parseConfigOption(raw?: string): Record<string, any> | undefined {
   if (!raw) return undefined
@@ -125,6 +129,14 @@ export async function runAppCommand(parsed: ParsedArgs): Promise<void> {
 
   if (!sub || sub === 'help' || getBoolFlag(parsed.flags, 'help', 'h')) {
     console.log(USAGE)
+    return
+  }
+
+  // Interop: new subcommands, `list --interop`, and `inspect <appId>` (the
+  // positional form; the --world-app-id/--app-id form keeps its old meaning).
+  const interopInspect = sub === 'inspect' && !!rest[0] && !getStringFlag(parsed.flags, 'world-app-id') && !getStringFlag(parsed.flags, 'app-id')
+  if (INTEROP_SUBCOMMANDS.has(sub) || (sub === 'list' && getBoolFlag(parsed.flags, 'interop')) || interopInspect) {
+    await runAppInteropCommand(sub, rest, parsed)
     return
   }
 

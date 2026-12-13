@@ -94,7 +94,7 @@ export class SealChatMCPClient {
     this.fetchImpl = options.fetchImpl || globalThis.fetch
   }
 
-  private async rpc<T = any>(method: string, params?: Record<string, any>): Promise<T> {
+  private async rpc<T = any>(method: string, params?: Record<string, any>, timeoutMs = this.timeoutMs): Promise<T> {
     const id = this.nextId++
     const body = JSON.stringify({
       jsonrpc: '2.0',
@@ -104,8 +104,9 @@ export class SealChatMCPClient {
     })
 
     const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs)
+    const timer = setTimeout(() => controller.abort(), timeoutMs)
     let res: Response
+    let rawText: string
     try {
       res = await this.fetchImpl(this.mcpUrl, {
         method: 'POST',
@@ -118,9 +119,10 @@ export class SealChatMCPClient {
         body,
         signal: controller.signal,
       })
+      rawText = await res.text()
     } catch (err: any) {
       if (err?.name === 'AbortError') {
-        throw new SealChatMCPError('timeout', `MCP request timed out after ${this.timeoutMs}ms (${method})`)
+        throw new SealChatMCPError('timeout', `MCP request timed out after ${timeoutMs}ms (${method})`)
       }
       throw new SealChatMCPError('network_error', `Failed to reach ${this.mcpUrl}: ${err?.message || err}`)
     } finally {
@@ -128,7 +130,6 @@ export class SealChatMCPClient {
     }
 
     const contentType = (res.headers.get('content-type') || '').toLowerCase()
-    const rawText = await res.text()
 
     if (!res.ok) {
       let parsed: any = null
@@ -199,13 +200,13 @@ export class SealChatMCPClient {
   async callTool<T = any>(
     name: string,
     args: Record<string, any> = {},
-    options: { allowError?: boolean } = {},
+    options: { allowError?: boolean; timeoutMs?: number } = {},
   ): Promise<MCPCallResult<T>> {
     await this.ensureInitialized()
     const result = await this.rpc<any>('tools/call', {
       name,
       arguments: args,
-    })
+    }, options.timeoutMs)
     const text = extractTextContent(result)
     const data = extractStructuredData(result, text)
     const isError = Boolean(result?.isError)
