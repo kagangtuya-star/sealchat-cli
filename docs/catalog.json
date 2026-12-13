@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-12T15:34:58.485Z",
-  "upstreamCommit": "6a34d16303aa7355ad904a386803418f6e2c1c80",
+  "generatedAt": "2026-12-13T06:13:06.274Z",
+  "upstreamCommit": "6bd3e8d90e116d420d8a319d1582984da4110917",
   "docs": [
     {
       "id": "channel-app-readme",
@@ -15,11 +15,11 @@
         "external",
         "reverse-backend"
       ],
-      "summary": "频道应用本地调试、打包、后台预算、外部网关与反向连接开发说明。",
+      "summary": "频道应用本地 CLI 源码联调、热更新、受管附件、打包、后台预算、外部网关与反向连接开发说明。",
       "file": "docs/upstream/channel-app-dev-tools.md",
-      "upstreamPath": "tools/channel-app/readme.md",
-      "bytes": 16355,
-      "lines": 143,
+      "upstreamPath": "doc/channel-app-dev-tools.md",
+      "bytes": 18130,
+      "lines": 169,
       "headings": [
         {
           "level": 1,
@@ -28,43 +28,48 @@
         },
         {
           "level": 2,
-          "title": "后端身份与定向事件",
+          "title": "本地资源",
           "line": 5
         },
         {
           "level": 2,
+          "title": "后端身份与定向事件",
+          "line": 22
+        },
+        {
+          "level": 2,
           "title": "实时协作与频道热状态",
-          "line": 30
+          "line": 47
         },
         {
           "level": 2,
           "title": "先跑通示例",
-          "line": 56
+          "line": 73
         },
         {
           "level": 2,
           "title": "开发自己的应用",
-          "line": 74
+          "line": 91
         },
         {
           "level": 2,
           "title": "导入真实 SealChat",
-          "line": 90
+          "line": 116
         },
         {
           "level": 2,
           "title": "后台预算与部署配置",
-          "line": 98
+          "line": 124
         },
         {
           "level": 2,
           "title": "外部系统接入",
-          "line": 122
+          "line": 148
         },
         {
           "level": 2,
           "title": "测试与 SDK",
-          "line": 132
+          "line": 158
         }
       ]
     },
@@ -590,7 +595,7 @@
       "summary": "SealChat 平台 MCP 接入、47 工具与 30 Scopes 权限表、multipart 上传与 CLI 部署闭环示例。",
       "file": "docs/upstream/mcp.md",
       "upstreamPath": "doc/mcp.md",
-      "bytes": 46379,
+      "bytes": 46434,
       "lines": 359,
       "headings": [
         {
@@ -1316,8 +1321,8 @@
       "summary": "Channel Embed API 开发指南：受控 iframe 嵌入应用、权限、存储与事件。",
       "file": "docs/upstream/channel-embed-api-developer-guide.md",
       "upstreamPath": "doc/channel-embed-api-developer-guide.md",
-      "bytes": 45182,
-      "lines": 946,
+      "bytes": 46352,
+      "lines": 962,
       "headings": [
         {
           "level": 1,
@@ -1396,28 +1401,28 @@
         },
         {
           "level": 3,
-          "title": "图片附件上传",
+          "title": "受管附件",
           "line": 558
         },
         {
           "level": 3,
           "title": "Client 通用方法",
-          "line": 590
+          "line": 606
         },
         {
           "level": 2,
           "title": "4. 错误处理",
-          "line": 603
+          "line": 619
         },
         {
           "level": 2,
           "title": "5. 最小 HTML 示例",
-          "line": 635
+          "line": 651
         },
         {
           "level": 2,
           "title": "6. 开发约定",
-          "line": 935
+          "line": 951
         }
       ]
     },
