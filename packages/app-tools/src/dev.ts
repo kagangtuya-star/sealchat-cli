@@ -10,6 +10,7 @@ import type { BackendLimits } from '../../dev-runtime/src/backend'
 import { buildApp, bundleWorker, findWorkerSource } from './build'
 import { dependencyPackageDir, getCacheDir, packageRoot } from './paths'
 import { readProjectManifest, sealchatChannelApp } from './vitePlugin'
+import { readWorkspace } from './workspace'
 
 export async function ensureDevHostDir(customOutDir?: string): Promise<string> {
   if (customOutDir) return customOutDir
@@ -74,6 +75,7 @@ export async function startDev(
   projectDir: string,
   options: {
     port?: number
+    workspace?: boolean
     static?: boolean
     appDir?: string
     scenario?: string
@@ -84,75 +86,98 @@ export async function startDev(
   } = {},
 ): Promise<DevSession> {
   projectDir = path.resolve(projectDir)
-  const manifest = readProjectManifest(projectDir)
+  const workspace = options.workspace ? readWorkspace(projectDir, options.scenario) : undefined
+  const manifest = readProjectManifest(workspace ? [...workspace.projects.values()][0] : projectDir)
   const runtime = createDevServer({ clock: 'real', seed: options.seed ?? 1, backendLimits: options.limits })
   runtime.attachments = new DevAttachments(projectDir)
   const scenarioFile = options.scenario || path.join(projectDir, 'dev/scenario.json')
   loadScenario(
     runtime,
-    fs.existsSync(scenarioFile) ? readScenario(scenarioFile) : defaultScenario('manifest.json'),
+    workspace?.scenario ?? (fs.existsSync(scenarioFile) ? readScenario(scenarioFile) : defaultScenario('manifest.json')),
     projectDir,
   )
 
-  const backend = await watchBackend(projectDir, manifest.id, runtime)
-  const hostRoot = path.join(packageRoot, 'packages/dev-host')
-  const live = options.liveHost && !options.hostDir && !options.static
-  const hostDir = live ? hostRoot : await ensureDevHostDir(options.hostDir)
-  // Vite scans upward from 5173 even for port 0. Keep the public Dev Host
-  // port out of that scan while leaving room for both internal servers.
-  const vitePort = options.port && options.port >= 5173 && options.port < 65000 ? options.port + 1 : 0
-  const host = live ? await createServer({
-    root: hostRoot, configFile: false, logLevel: 'warn', plugins: [vue()],
-    cacheDir: getCacheDir(projectDir, 'vite-host'),
-    server: { host: '127.0.0.1', port: vitePort, cors: { origin: /^http:\/\/127\.0\.0\.1:\d+$/ },
-      fs: { allow: [hostRoot, path.join(packageRoot, 'packages/sdk'), path.join(packageRoot, 'node_modules')] } },
-  }) : undefined
-  await host?.listen()
-  let appDir = options.appDir
-  let vite: any = null
-  let appUrl: string | undefined
-
-  if (!appDir && options.static) {
-    appDir = path.join((await buildApp(projectDir, { limits: runtime.backendLimits })).outDir, 'frontend')
+  const projects = workspace?.projects ?? new Map([[manifest.id, projectDir]])
+  const backends: Array<{ close(): void }> = []
+  const servers: Awaited<ReturnType<typeof createServer>>[] = []
+  const closeProjects = async () => {
+    backends.forEach(b => b.close())
+    await Promise.all(servers.map(s => s.close()))
+    runtime.close()
   }
-  if (!appDir) {
-    vite = await createServer({
-      root: projectDir,
-      configFile: false,
-      logLevel: 'warn',
-      cacheDir: getCacheDir(projectDir, `vite-dev-${manifest.id.replace(/[^A-Za-z0-9._-]/g, '_')}`),
-      plugins: [sealchatChannelApp({ projectDir }), vue()],
-      optimizeDeps: { exclude: ['@sealchat/channel-app-sdk'] },
-      server: { host: '127.0.0.1', port: vitePort, cors: { origin: '*' },
-        fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.sealchat-dev/**', '**/.sealchat.local.json'] },
-        watch: { ignored: ['**/.sealchat-dev/**', '**/.sealchat-cache/**'] } },
+  try {
+    for (const [id, dir] of projects) {
+      const backend = await watchBackend(dir, id, runtime)
+      if (backend) backends.push(backend)
+    }
+    return await serve()
+  } catch (error) {
+    await closeProjects()
+    throw error
+  }
+
+  async function serve() {
+    const hostRoot = path.join(packageRoot, 'packages/dev-host')
+    const live = options.liveHost && !options.hostDir && !options.static
+    const hostDir = live ? hostRoot : await ensureDevHostDir(options.hostDir)
+    // Vite scans upward from 5173 even for port 0. Keep the public Dev Host
+    // port out of that scan while leaving room for both internal servers.
+    const vitePort = options.port && options.port >= 5173 && options.port < 65000 ? options.port + 1 : 0
+    const host = live ? await createServer({
+      root: hostRoot, configFile: false, logLevel: 'warn', plugins: [vue()],
+      cacheDir: getCacheDir(projectDir, 'vite-host'),
+      server: { host: '127.0.0.1', port: vitePort, cors: { origin: /^http:\/\/127\.0\.0\.1:\d+$/ },
+        fs: { allow: [hostRoot, path.join(packageRoot, 'packages/sdk'), path.join(packageRoot, 'node_modules')] } },
+    }) : undefined
+    if (host) servers.push(host)
+    await host?.listen()
+    const entries = new Map<string, { dir?: string; url?: string; manifest: typeof manifest }>()
+    for (const [id, dir] of projects) {
+      const appManifest = readProjectManifest(dir)
+      if (options.appDir && !workspace) entries.set(id, { dir: options.appDir, manifest: appManifest })
+      else if (options.static) {
+        const outDir = workspace ? getCacheDir(dir, 'workspace-dist') : undefined
+        const built = await buildApp(dir, { outDir, limits: runtime.backendLimits })
+        entries.set(id, { dir: path.join(built.outDir, 'frontend'), manifest: appManifest })
+      } else {
+        const vite = await createServer({
+          root: dir,
+          configFile: false,
+          logLevel: 'warn',
+          cacheDir: getCacheDir(dir, `vite-dev-${id}`),
+          plugins: [sealchatChannelApp({ projectDir: dir }), vue()],
+          optimizeDeps: { exclude: ['@sealchat/channel-app-sdk'] },
+          server: { host: '127.0.0.1', port: vitePort, cors: { origin: '*' },
+            fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.sealchat-dev/**', '**/.sealchat.local.json'] },
+            watch: { ignored: ['**/.sealchat-dev/**', '**/.sealchat-cache/**'] } },
+        })
+        servers.push(vite)
+        await vite.listen()
+        entries.set(id, { url: vite.resolvedUrls?.local?.[0], manifest: appManifest })
+      }
+    }
+
+    const http = await startDevHttpServer({
+      server: runtime,
+      hostDir,
+      hostUrl: host?.resolvedUrls?.local[0],
+      appDir: entries.get(manifest.id)?.dir,
+      appUrl: entries.get(manifest.id)?.url,
+      workspace: workspace ? entries : undefined,
+      manifest,
+      threeDir: path.join(dependencyPackageDir('three'), 'build'),
+      port: options.port,
+      reverseToken: process.env.SEALCHAT_DEV_BACKEND_TOKEN,
     })
-    await vite.listen()
-    appUrl = vite.resolvedUrls?.local?.[0]
-  }
 
-  const http = await startDevHttpServer({
-    server: runtime,
-    hostDir,
-    hostUrl: host?.resolvedUrls?.local[0],
-    appDir,
-    appUrl,
-    manifest,
-    threeDir: path.join(dependencyPackageDir('three'), 'build'),
-    port: options.port,
-    reverseToken: process.env.SEALCHAT_DEV_BACKEND_TOKEN,
-  })
-
-  return {
-    runtime,
-    http,
-    async close() {
-      backend?.close()
-      await http.close()
-      await vite?.close()
-      await host?.close()
-      runtime.close()
-    },
+    return {
+      runtime,
+      http,
+      async close() {
+        await http.close()
+        await closeProjects()
+      },
+    }
   }
 }
 

@@ -10,7 +10,8 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { createChannelApp } from '../packages/app-tools/src/scaffold'
 import { packageRoot } from '../packages/app-tools/src/paths'
 
-test('generated launcher selects a checkout, fails closed and restarts on the same port', async t => {
+for (const workspace of [false, true])
+test(`generated launcher selects a checkout, fails closed and restarts on the same port (workspace=${workspace})`, async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'sealchat local-'))
   const cwd = path.join(root, 'apps', 'sample')
   const env = { ...process.env }
@@ -48,7 +49,17 @@ test('generated launcher selects a checkout, fails closed and restarts on the sa
       port++
     }
   }
-  const child = fork(entry, ['app', 'dev', '.', '--port', String(port)], { cwd, env, silent: true })
+  const args = workspace ? ['..', '--workspace'] : ['.']
+  if (workspace) {
+    const dir = path.join(cwd, '..', 'dev')
+    fs.mkdirSync(dir)
+    fs.writeFileSync(path.join(dir, 'scenario.json'), JSON.stringify({
+      worlds: [{ id: 'W', channels: [{ id: 'C' }], roles: { alice: 'owner' },
+        apps: [{ manifest: 'sample/manifest.json', approve: 'all', instances: [{ id: 'sample', scope: 'world' }] }] }],
+      clients: [{ id: 'alice', userId: 'alice', worldId: 'W', channelId: 'C' }],
+    }))
+  }
+  const child = fork(entry, ['app', 'dev', ...args, '--port', String(port)], { cwd, env, silent: true })
   const exited = once(child, 'exit')
   shutdown = async () => {
     if (child.connected) child.disconnect()

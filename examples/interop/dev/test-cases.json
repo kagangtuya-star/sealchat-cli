@@ -1,0 +1,13 @@
+{
+  "cases": [
+    {"name":"choose a party","client":"bob","instance":"battle","action":"backend.call","method":"attack","params":{"id":"bob"},"expectErrorCode":"APP_AMBIGUOUS"},
+    {"name":"owner check","client":"bob","instance":"battle","action":"backend.call","method":"attack","params":{"instanceId":"party-b","id":"alice"},"expectErrorCode":"PERMISSION_DENIED"},
+    {"name":"damage across channels","client":"bob","instance":"battle","action":"backend.call","method":"attack","params":{"instanceId":"party-b","id":"bob","requestId":"hit-1"},"expectEquals":15},
+    {"name":"retry does not double damage","client":"bob","instance":"battle","action":"backend.call","method":"attack","params":{"instanceId":"party-b","id":"bob","requestId":"hit-1"},"expectEquals":15},
+    {"name":"other party unaffected","client":"bob","instance":"party-a","action":"backend.call","method":"character.get","params":{"id":"bob"},"expectEquals":20},
+    {"name":"spectator denied","client":"carol","instance":"inventory","action":"backend.call","method":"use","params":{"instanceId":"party-b","id":"bob","requestId":"use-1"},"expectErrorCode":"PERMISSION_DENIED"},
+    {"name":"heal","client":"bob","instance":"inventory","action":"backend.call","method":"use","params":{"instanceId":"party-b","id":"bob","requestId":"use-1"},"expectEquals":18},
+    {"name":"same potion retry","client":"bob","instance":"inventory","action":"backend.call","method":"use","params":{"instanceId":"party-b","id":"bob","requestId":"use-1"},"expectEquals":18},
+    {"name":"persisted HP","client":"carol","instance":"party-b","action":"backend.call","method":"character.get","params":{"id":"bob"},"expectEquals":18}
+  ]
+}

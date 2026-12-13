@@ -24,10 +24,10 @@ Local commands:
   templates                       List available starter templates
   create <dir> [--template ...]   Scaffold a new Channel App project
   validate [dir]                  Validate manifest.json against schema v1
-  dev [dir] [--port 5180] [--static] [--limits <file>]
+  dev [dir] [--workspace] [--port 5180] [--static] [--limits <file>]
   assets <list|stats|verify|gc> [dir] [--dry-run|--apply]
                                   Start local 3-client Dev Host + Dev Runtime
-  test [dir] [--scenario <f>] [--cases <f>] [--limits <f>] [--skip-pack]
+  test [dir] [--workspace] [--scenario <f>] [--cases <f>] [--limits <f>] [--skip-pack]
                                   Run automated headless local tests (ideal for AI Agents)
   build [dir] [--out <dir>] [--limits <file>]
                                   Build frontend + bundle backend/worker.js
@@ -259,6 +259,7 @@ export async function runAppCommand(parsed: ParsedArgs): Promise<void> {
       const limits = readBackendLimits(limitsFile)
       const port = Number(getStringFlag(parsed.flags, 'port') || 5180)
       const session = await startDev(projectDir, {
+        workspace: getBoolFlag(parsed.flags, 'workspace'),
         port,
         liveHost: process.env.SEALCHAT_SOURCE_DEV === '1',
         static: getBoolFlag(parsed.flags, 'static'),
@@ -281,6 +282,7 @@ export async function runAppCommand(parsed: ParsedArgs): Promise<void> {
       const limitsFile = detectLimitsFile(projectDir, getStringFlag(parsed.flags, 'limits'))
       const limits = readBackendLimits(limitsFile)
       const report = await runAppTests(projectDir, {
+        workspace: getBoolFlag(parsed.flags, 'workspace'),
         limits,
         scenario: getStringFlag(parsed.flags, 'scenario'),
         casesFile: getStringFlag(parsed.flags, 'cases'),

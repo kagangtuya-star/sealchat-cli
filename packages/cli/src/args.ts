@@ -7,6 +7,7 @@ const BOOLEAN_FLAGS = new Set([
   'help', 'h', 'version', 'v', 'json', 'static', 'no-build', 'force', 'update', 'approve-requested',
   'dry-run', 'apply', 'reveal', 'instances', 'mount-workbench', 'skip-sync-limits', 'skip-pack', 'copy-docs',
   'key-stdin', 'token-stdin', 'update-by-app-id', 'include-public', 'allow-error', 'no-default',
+  'interop', 'workspace', 'yes', 'y',
 ])
 
 export function parseArgs(argv: string[]): ParsedArgs {

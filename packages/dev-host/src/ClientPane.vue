@@ -3,7 +3,7 @@
 // the same handshake + MessagePort protocol SealChat's Embed Host uses.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { isEmbedHandshakeRequest } from '../../sdk/src/protocol'
-import { appEntryUrl, bindSession, call, link, send, type RuntimeState } from './devLink'
+import { appEntryFor, bindSession, call, link, send, type RuntimeState } from './devLink'
 
 const props = defineProps<{ client: RuntimeState['clients'][number]; standalone: boolean; initialInstance: string }>()
 const frame = ref<HTMLIFrameElement | null>(null)
@@ -14,6 +14,7 @@ const error = ref('')
 const world = computed(() => link.state?.worlds.find((item) => item.id === props.client.worldId))
 const instances = computed(() => (world.value?.instances || []).filter((item) => item.scope === 'world' || item.channelId === props.client.channelId))
 const instanceId = ref(props.initialInstance)
+const appEntryUrl = computed(() => appEntryFor(instances.value.find(item => item.id === instanceId.value)?.appId || ''))
 const zoom = ref(100)
 const localSessionId = ref('')
 const session = computed(() => props.client.sessions.find((item) => item.id === localSessionId.value))

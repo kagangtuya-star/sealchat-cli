@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Character</title></head>
+<body><h2>Party HP</h2><button>Refresh</button><pre></pre>
+<script type="module">
+  import { SealChatEmbed } from '@sealchat/channel-app-sdk'
+  SealChatEmbed.connect().then(async client => {
+    async function refresh() {
+      const ids = await client.backend.call('character.list')
+      const rows = await Promise.all(ids.map(async id => `${id}: ${await client.backend.call('character.get', { id })} / 20`))
+      document.querySelector('pre').textContent = rows.join('\n')
+    }
+    document.querySelector('button').onclick = refresh
+    await refresh()
+  }).catch(error => { document.querySelector('pre').textContent = error.code || error.message })
+</script></body></html>

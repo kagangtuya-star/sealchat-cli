@@ -3,7 +3,8 @@ import path from 'node:path'
 import { createDevServer } from '../../dev-runtime/src/index'
 import { loadScenario, readScenario } from '../../dev-runtime/src/scenario'
 import type { BackendLimits } from '../../dev-runtime/src/backend'
-import { buildApp, bundleWorker, findWorkerSource } from './build'
+import { buildApp } from './build'
+import { readWorkspace } from './workspace'
 import { defaultScenario } from './dev'
 import { packApp } from './pack'
 import { getCacheDir } from './paths'
@@ -30,6 +31,7 @@ export interface AppTestReport {
 
 export interface DeclarativeEventExpectation {
   client: string
+  instance?: string
   topic: string
   timeoutMs?: number
   expectSubset?: Record<string, unknown>
@@ -136,6 +138,7 @@ export async function runAppTests(
     scenario?: string
     casesFile?: string
     skipPack?: boolean
+    workspace?: boolean
   } = {},
 ): Promise<AppTestReport> {
   projectDir = path.resolve(projectDir)
@@ -147,86 +150,65 @@ export async function runAppTests(
     checks.push({ name, ok, ...(detail ? { detail } : {}), ...(data !== undefined ? { data } : {}) })
   }
 
-  let manifest: ReturnType<typeof readProjectManifest>
-  try {
-    manifest = readProjectManifest(projectDir)
-    appId = manifest.id
-    version = manifest.version || '0.0.0'
-    record('manifest.validate', true, `${manifest.id}@${version}`)
-  } catch (err: any) {
-    record('manifest.validate', false, err instanceof Error ? err.message : String(err))
-    return finalizeReport(appId, version, checks)
-  }
-
-  const tempDist = getCacheDir(projectDir, `test-dist-${manifest.id.replace(/[^A-Za-z0-9._-]/g, '_')}`)
-  let builtWorkerCode: string | null = null
-  try {
-    const built = await buildApp(projectDir, { outDir: tempDist, logLevel: 'silent', limits: options.limits })
-    record('app.build', true, `${built.files.length} files${built.hasBackend ? ' (with backend/worker.js)' : ''}`)
-    if (built.hasBackend) {
-      builtWorkerCode = fs.readFileSync(path.join(tempDist, 'backend/worker.js'), 'utf8')
-    }
-  } catch (err: any) {
-    record('app.build', false, err instanceof Error ? err.message : String(err))
-    return finalizeReport(appId, version, checks)
-  }
-
-  if (!options.skipPack) {
-    try {
-      const packed = await packApp(tempDist, {
-        out: path.join(tempDist, 'pack', `${manifest.id}.test.zip`),
-        limits: options.limits,
-      })
-      record('app.pack', true, `${packed.entries.length} entries, ${packed.bytes} bytes, sha256=${packed.sha256.slice(0, 12)}`)
-    } catch (err: any) {
-      record('app.pack', false, err instanceof Error ? err.message : String(err))
-    }
-  }
-
-  // Boot real in-memory DevServer and verify multi-client handshake + protocol + optional backend
   const runtime = createDevServer({ clock: 'real', seed: 1, backendLimits: options.limits })
+  const tempDirs: string[] = []
+  let stage = 'manifest.validate'
   try {
+    const workspace = options.workspace ? readWorkspace(projectDir, options.scenario) : undefined
+    const projects = workspace?.projects ?? new Map([[readProjectManifest(projectDir).id, projectDir]])
+    appId = workspace ? 'workspace' : [...projects.keys()][0]
     const scenarioPath = options.scenario || path.join(projectDir, 'dev/scenario.json')
-    const scenario = fs.existsSync(scenarioPath) ? readScenario(scenarioPath) : defaultScenario('manifest.json')
+    const scenario = workspace?.scenario ?? (fs.existsSync(scenarioPath) ? readScenario(scenarioPath) : defaultScenario('manifest.json'))
     loadScenario(runtime, scenario, projectDir)
-
-    const apps = [...runtime.worlds.values()]
-      .flatMap((w) => [...w.apps.values()])
-      .filter((a) => a.appId === manifest.id)
-
-    if (builtWorkerCode) {
-      for (const app of apps) {
-        if (app.manifest.backend) app.setBackend(builtWorkerCode)
+    for (const [id, dir] of projects) {
+      const manifest = readProjectManifest(dir)
+      if (!workspace) version = manifest.version || '0.0.0'
+      const check = (name: string) => workspace ? `${id}:${name}` : name
+      record(check('manifest.validate'), true, `${id}@${manifest.version || '0.0.0'}`)
+      stage = check('app.build')
+      const tempDist = fs.mkdtempSync(path.join(getCacheDir(projectDir, 'tests'), 'build-'))
+      tempDirs.push(tempDist)
+      const built = await buildApp(dir, { outDir: tempDist, logLevel: 'silent', limits: options.limits })
+      record(stage, true, `${built.files.length} files${built.hasBackend ? ' (with backend/worker.js)' : ''}`)
+      if (!options.skipPack) {
+        stage = check('app.pack')
+        const packed = await packApp(tempDist, { out: path.join(tempDist, 'pack', `${id}.test.zip`), limits: options.limits })
+        record(stage, true, `${packed.entries.length} entries, ${packed.bytes} bytes, sha256=${packed.sha256.slice(0, 12)}`)
       }
-      record('backend.load', true, 'backend/worker.js initialized in DevRuntime')
-    } else if (findWorkerSource(projectDir)) {
-      const tmpWorker = path.join(tempDist, 'backend/worker.js')
-      const code = await bundleWorker(findWorkerSource(projectDir)!, tmpWorker, options.limits)
-      for (const app of apps) {
-        if (app.manifest.backend) app.setBackend(code)
+      if (built.hasBackend) {
+        stage = check('backend.load')
+        const code = fs.readFileSync(path.join(tempDist, 'backend/worker.js'), 'utf8')
+        for (const world of runtime.worlds.values()) for (const app of world.apps.values()) {
+          if (app.appId === id && app.manifest.backend) app.setBackend(code)
+        }
+        record(stage, true, 'backend/worker.js initialized in DevRuntime')
       }
-      record('backend.load', true, 'backend/worker.js initialized in DevRuntime')
     }
-
+    stage = 'runtime.scenario'
     const clients = [...runtime.clients]
     const opened = new Map<string, { client: ReturnType<(typeof clients)[number]['openApp']>['client']; instanceId: string }>()
 
     for (const vc of clients) {
       const visibleInstances = [...vc.world.instances.values()].filter(
-        (inst) => inst.app.appId === manifest.id && inst.visibleIn(vc.channel),
+        (inst) => inst.app.enabled && (workspace || inst.app.appId === appId) && inst.visibleIn(vc.channel),
       )
       if (!visibleInstances.length) continue
-      const inst = visibleInstances[0]
-      const { client } = vc.openApp(inst)
-      opened.set(vc.id, { client, instanceId: inst.id })
-      if (client.capabilities.includes('context.read')) {
-        const ctx = (await client.context.get()) as any
-        if (!ctx || !ctx.world?.id || !ctx.channel?.id) {
-          throw new Error(`client ${vc.id} received invalid context`)
+      for (const inst of visibleInstances) {
+        const { client } = vc.openApp(inst)
+        opened.set(JSON.stringify([vc.id, inst.id]), { client, instanceId: inst.id })
+        if (!workspace || visibleInstances.length === 1) {
+          const defaultKey = JSON.stringify([vc.id])
+          if (!opened.has(defaultKey)) opened.set(defaultKey, { client, instanceId: inst.id })
+        }
+        if (client.capabilities.includes('context.read')) {
+          const ctx = (await client.context.get()) as any
+          if (!ctx || !ctx.world?.id || !ctx.channel?.id) throw new Error(`client ${vc.id} received invalid context`)
         }
       }
     }
-    record('runtime.handshake', opened.size > 0, `${opened.size} client session(s) verified`)
+    const sessions = new Set([...opened.values()].map(entry => entry.client))
+    record('runtime.handshake', sessions.size > 0, `${sessions.size} client session(s) verified`)
+    const find = (id: string, instance?: string) => opened.get(JSON.stringify(instance ? [id, instance] : [id]))
 
     // Run optional declarative test cases from dev/test-cases.json
     const casesPath = options.casesFile || path.join(projectDir, 'dev/test-cases.json')
@@ -235,9 +217,9 @@ export async function runAppTests(
       const testCases: DeclarativeTestCase[] = Array.isArray(parsed) ? parsed : parsed.cases || []
       const vars: Record<string, unknown> = {}
       for (const tc of testCases) {
-        const entry = opened.get(tc.client)
+        const entry = find(tc.client, tc.instance)
         if (!entry) {
-          record(`case:${tc.name}`, false, `client "${tc.client}" not found in scenario`)
+          record(`case:${tc.name}`, false, `client "${tc.client}" or instance not found or ambiguous; specify instance`)
           continue
         }
 
@@ -255,7 +237,7 @@ export async function runAppTests(
           const expectEquals = tc.expectEquals !== undefined ? interpolateVars(tc.expectEquals, vars) : undefined
 
           if (tc.expectEvent) {
-            const targetEntry = opened.get(tc.expectEvent.client)
+            const targetEntry = find(tc.expectEvent.client, tc.expectEvent.instance)
             if (!targetEntry) {
               record(`case:${tc.name}`, false, `expectEvent client "${tc.expectEvent.client}" not found in scenario`)
               continue
@@ -385,14 +367,14 @@ export async function runAppTests(
       }
     }
 
-    for (const { client } of opened.values()) {
+    for (const client of sessions) {
       client.close()
     }
   } catch (err: any) {
-    record('runtime.scenario', false, err instanceof Error ? err.message : String(err))
+    record(stage, false, err instanceof Error ? err.message : String(err))
   } finally {
     runtime.close()
-    fs.rmSync(tempDist, { recursive: true, force: true })
+    for (const dir of tempDirs) fs.rmSync(dir, { recursive: true, force: true })
   }
 
   return finalizeReport(appId, version, checks)

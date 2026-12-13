@@ -1,0 +1,10 @@
+{
+  "schemaVersion":1,"kind":"sealchat-channel-app","id":"demo.battle","name":"Battle",
+  "frontend":{"entry":"frontend/index.html","capabilities":["backend.call"]},
+  "backend":{"entry":"backend/worker.js","capabilities":["storage.write"]},
+  "interop":{"imports":{"demo.character":{
+    "required":true,"apiVersion":"^1.0.0","rpc":["character.list","character.get","character.damage"],
+    "storage":[{"prefix":"public/","access":"read"},{"prefix":"shared/","access":"readwrite"}],
+    "events":["character.changed"]
+  }}}
+}

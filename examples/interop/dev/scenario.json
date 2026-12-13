@@ -1,0 +1,20 @@
+{
+  "worlds": [{
+    "id": "W",
+    "channels": [{"id": "A", "managers": ["alice"]}, {"id": "B"}],
+    "roles": {"alice": "owner", "bob": "member", "carol": "spectator"},
+    "apps": [
+      {"manifest": "battle/manifest.json", "approve": "all", "instances": [{"id": "battle", "scope": "channel", "channelId": "A"}]},
+      {"manifest": "character/manifest.json", "approve": "all", "instances": [
+        {"id": "party-a", "name": "Party A", "scope": "channel", "channelId": "A"},
+        {"id": "party-b", "name": "Party B", "scope": "channel", "channelId": "B"}
+      ]},
+      {"manifest": "inventory/manifest.json", "approve": "all", "instances": [{"id": "inventory", "scope": "world"}]}
+    ]
+  }],
+  "clients": [
+    {"id": "alice", "userId": "alice", "worldId": "W", "channelId": "A"},
+    {"id": "bob", "userId": "bob", "worldId": "W", "channelId": "A"},
+    {"id": "carol", "userId": "carol", "worldId": "W", "channelId": "B"}
+  ]
+}

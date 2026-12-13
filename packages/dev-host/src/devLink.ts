@@ -6,7 +6,7 @@ import { CHANNEL_EMBED_REQUEST, CHANNEL_EMBED_RESPONSE, isEmbedRequest, randomEm
 import type { EmbedAttachment } from '../../sdk/src/types'
 
 declare global {
-  interface Window { __DEV_HOST__?: { token: string; appEntryUrl: string; wsPath: string } }
+  interface Window { __DEV_HOST__?: { token: string; appEntryUrl: string; entries?: Record<string, string>; wsPath: string } }
 }
 
 export interface RuntimeState {
@@ -34,6 +34,7 @@ export interface InspectorRecord { id: number; at: number; dir: string; clientId
 
 const config = window.__DEV_HOST__
 export const appEntryUrl = config?.appEntryUrl || ''
+export const appEntryFor = (id: string) => config?.entries?.[id] ?? appEntryUrl
 
 export const link = reactive({
   connected: false,

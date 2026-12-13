@@ -38,6 +38,7 @@ export interface DevHttpOptions {
   // Built frontend tree (dist/frontend) or a Vite dev URL for HMR.
   appDir?: string
   appUrl?: string
+  workspace?: Map<string, { dir?: string; url?: string; manifest: ChannelAppManifestV1 }>
   manifest: ChannelAppManifestV1
   threeDir?: string
   port?: number
@@ -70,14 +71,14 @@ export function startDevHttpServer(options: DevHttpOptions): Promise<DevHttpServ
   const sockets = new Set<DevSocket>()
   let base = ''
 
-  const appBootstrap = () => {
-    const builtins = options.manifest.builtins || {}
+  const appBootstrap = (manifest: ChannelAppManifestV1, resourceBase: string) => {
+    const builtins = manifest.builtins || {}
     let markup = ''
     if (builtins.three === CHANNEL_APP_THREE_VERSION) {
       const three = `${base}/__libs/three/${CHANNEL_APP_THREE_VERSION}/three.module.js`
       markup += `<script type="importmap">${escapeInlineJSON({ imports: { three, 'sealchat:three': three } })}</script>`
     }
-    const bootstrap = { publicHash: 'dev', appId: options.manifest.id, version: options.manifest.version, resourceBase: `${base}/app/`, runtimeBase: `${base}/app/`, cdn: false, sdkUrl: '', builtins }
+    const bootstrap = { publicHash: 'dev', appId: manifest.id, version: manifest.version, resourceBase, runtimeBase: resourceBase, cdn: false, sdkUrl: '', builtins }
     return markup + `<script>window.__SEALCHAT_APP__=Object.freeze(${escapeInlineJSON(bootstrap)});</script>`
   }
 
@@ -128,7 +129,7 @@ export function startDevHttpServer(options: DevHttpOptions): Promise<DevHttpServ
         if (options.hostUrl) html = html.replace('<script type="module" src="./src/main.ts"></script>',
           `<script type="module" src="${options.hostUrl}@vite/client"></script><script type="module" src="${options.hostUrl}src/main.ts"></script>`)
         return html.replace('</head>',
-          `<script>window.__DEV_HOST__=${escapeInlineJSON({ token, appEntryUrl: appEntryUrl(), wsPath: '/__devhost/ws' })};</script></head>`)
+          `<script>window.__DEV_HOST__=${escapeInlineJSON({ token, appEntryUrl: appEntryUrl(), entries: workspaceEntries(), wsPath: '/__devhost/ws' })};</script></head>`)
       })
     }
     if (url.pathname.startsWith('/__host/')) return serveFile(res, safeJoin(options.hostDir, url.pathname.slice('/__host/'.length)), { 'Cache-Control': 'no-store' })
@@ -138,11 +139,16 @@ export function startDevHttpServer(options: DevHttpOptions): Promise<DevHttpServ
       if (version !== CHANNEL_APP_THREE_VERSION || !options.threeDir || !['three.module.js', 'three.core.js'].includes(file)) return send(res, 404, 'not found', publicHeaders)
       return serveFile(res, path.join(options.threeDir, file), publicHeaders)
     }
-    if (url.pathname.startsWith('/app/') && options.appDir) {
-      const relative = url.pathname.slice('/app/'.length) || entry
+    const id = /^\/workspace\/app-([^/]+)\//.exec(url.pathname)?.[1]
+    const workspaceApp = id ? options.workspace?.get(id) : undefined
+    const dir = id ? workspaceApp?.dir : options.appDir
+    const prefix = id ? `/workspace/app-${id}/` : '/app/'
+    if (url.pathname.startsWith(prefix) && dir) {
+      const manifest = workspaceApp?.manifest ?? options.manifest
+      const relative = url.pathname.slice(prefix.length) || manifest.frontend.entry.replace(/^frontend\//, '')
       // Every app document gets the opaque-origin sandbox, like production.
-      return serveFile(res, safeJoin(options.appDir, relative), { ...publicHeaders, 'Content-Security-Policy': DEV_SANDBOX_CSP }, (html) => {
-        const markup = appBootstrap()
+      return serveFile(res, safeJoin(dir, relative), { ...publicHeaders, 'Content-Security-Policy': DEV_SANDBOX_CSP }, (html) => {
+        const markup = appBootstrap(manifest, base + prefix)
         return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (head) => head + markup) : markup + html
       })
     }
@@ -150,6 +156,8 @@ export function startDevHttpServer(options: DevHttpOptions): Promise<DevHttpServ
   })
 
   const appEntryUrl = () => options.appUrl || `${base}/app/${entry}`
+  const workspaceEntries = () => Object.fromEntries([...(options.workspace || [])].map(([id, app]) =>
+    [id, app.url || `${base}/workspace/app-${id}/${app.manifest.frontend.entry.replace(/^frontend\//, '')}`]))
 
   httpServer.on('upgrade', (req, socket) => {
     const url = new URL(req.url || '/', 'http://local')

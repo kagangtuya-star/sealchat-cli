@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Inventory</title></head>
+<body><h2>Inventory</h2>
+<select aria-label="Party"><option value="">Choose party</option></select>
+<select aria-label="Character"><option>bob</option><option>alice</option></select>
+<button disabled>Use potion</button><p role="status"></p>
+<script type="module">
+  import { SealChatEmbed } from '@sealchat/channel-app-sdk'
+  SealChatEmbed.connect().then(async client => {
+    const [party, character] = document.querySelectorAll('select')
+    const button = document.querySelector('button')
+    const status = document.querySelector('p')
+    const [app] = await client.apps.list('demo.character')
+    for (const item of app.instances) party.add(new Option(item.name, item.instanceId))
+    party.onchange = () => { button.disabled = !party.value }
+    button.onclick = async () => {
+      button.disabled = true
+      try {
+        const hp = await client.backend.call('use', { instanceId: party.value, id: character.value, requestId: crypto.randomUUID() })
+        status.textContent = `HP: ${hp} / 20`
+      } catch (error) { status.textContent = error.code }
+      finally { button.disabled = !party.value }
+    }
+  }).catch(error => { document.querySelector('p').textContent = error.code || error.message })
+</script></body></html>

@@ -32,8 +32,41 @@ export async function runLocal(args, watch) {
   const project = path.resolve(args[2]?.startsWith('-') ? '.' : args[2] || '.')
   const scenario = args.indexOf('--scenario')
   const custom = scenario < 0 ? args.find(a => a.startsWith('--scenario='))?.slice(11) : args[scenario + 1]
-  const inputs = [path.join(project, 'manifest.json'),
-    path.resolve(custom || path.join(project, 'dev/scenario.json'))]
+  const scenarioFile = path.resolve(custom || path.join(project, 'dev/scenario.json'))
+  const workspace = args.includes('--workspace') || args.includes('--workspace=true')
+  const inputs = new Set()
+  function watchInputs(files) {
+    for (const file of inputs) if (!files.has(file)) {
+      fs.unwatchFile(file, changed)
+      inputs.delete(file)
+    }
+    for (const file of files) if (!inputs.has(file)) {
+      fs.watchFile(file, { interval: 400 }, changed)
+      inputs.add(file)
+    }
+  }
+  function validateInputs() {
+    const read = file => JSON.parse(fs.readFileSync(file, 'utf8'))
+    if (!workspace) {
+      read(path.join(project, 'manifest.json'))
+      if (fs.existsSync(scenarioFile)) read(scenarioFile)
+      return
+    }
+    const files = new Set([scenarioFile])
+    const base = fs.realpathSync(project)
+    for (const world of read(scenarioFile).worlds) {
+      for (const app of world.apps || []) {
+        const file = path.resolve(project, app.manifest)
+        const relative = path.relative(base, fs.realpathSync(path.dirname(file)))
+        if (path.basename(file) !== 'manifest.json' || relative.split(path.sep)[0] === '..' || path.isAbsolute(relative))
+          throw new Error('Invalid workspace app path')
+        files.add(file)
+      }
+    }
+    watchInputs(files)
+    if (files.size === 1) throw new Error('Workspace has no apps')
+    for (const file of files) if (file !== scenarioFile) read(file)
+  }
   let child, timer, closing = false
   let queue = Promise.resolve()
   async function stop() {
@@ -48,9 +81,8 @@ export async function runLocal(args, watch) {
   }
   async function restart() {
     // Compile and parse first so an incomplete save leaves the previous server running.
-    for (const file of inputs) {
-      if (file === inputs[0] || fs.existsSync(file)) JSON.parse(fs.readFileSync(file, 'utf8'))
-    }
+    if (closing) return
+    validateInputs()
     await build()
     await stop()
     if (closing) return
@@ -74,7 +106,7 @@ export async function runLocal(args, watch) {
     const name = file?.replaceAll('\\', '/')
     if (name && /^(cli|app-tools|dev-runtime|mcp-client)\/src\/.*\.[jt]s$|^sdk\/src\/(manifest|backend)\.ts$/.test(name)) changed()
   })
-  for (const file of inputs) fs.watchFile(file, { interval: 400 }, changed)
+  watchInputs(new Set(workspace ? [scenarioFile] : [scenarioFile, path.join(project, 'manifest.json')]))
   async function close() {
     if (closing) return
     closing = true

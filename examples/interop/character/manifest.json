@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1, "kind": "sealchat-channel-app", "id": "demo.character", "name": "Character",
+  "frontend": {"entry":"frontend/index.html","capabilities":["backend.call"]},
+  "backend": {"entry":"backend/worker.js","capabilities":["storage.read","storage.write","permissions.read"]},
+  "interop": {
+    "apiVersion":"1.0.0",
+    "exports":{
+      "rpc":{
+        "character.list":{"access":"read"},
+        "character.get":{"access":"read","description":"Current HP","inputSchema":{"type":"object","required":["id"],"properties":{"id":{"type":"string"}}},"outputSchema":{"type":"integer"}},
+        "character.damage":{"access":"write"},
+        "character.heal":{"access":"write"}
+      },
+      "storage":[{"prefix":"public/","access":"read"},{"prefix":"shared/","access":"readwrite"}],
+      "events":["character.changed"]
+    }
+  }
+}
