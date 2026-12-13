@@ -55,7 +55,7 @@ test('shared contract fixture matches protocol, capabilities and manifest valida
   for (const item of fixture.manifests.valid) assert.doesNotThrow(() => validateManifest(item.manifest), item.name)
   for (const item of fixture.manifests.invalid) assert.throws(() => validateManifest(item.manifest), ManifestError, item.name)
   const schema = JSON.parse(fs.readFileSync(path.join(toolRoot, 'packages/sdk/schema/manifest-v1.schema.json'), 'utf8'))
-  assert.deepEqual(Object.keys(schema.properties).sort(), ['backend', 'builtins', 'configSchema', 'frontend', 'id', 'kind', 'name', 'network', 'schemaVersion', 'version'])
+  assert.deepEqual(Object.keys(schema.properties).sort(), ['backend', 'builtins', 'configSchema', 'frontend', 'id', 'interop', 'kind', 'name', 'network', 'schemaVersion', 'version'])
   assert.equal(schema.properties.backend.properties.entry.const, 'backend/worker.js')
   assert.equal(JSON.stringify(schema).includes(fixture.threeVersion), true)
 })
