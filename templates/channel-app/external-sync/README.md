@@ -13,7 +13,7 @@
 
 ## 部署到 SealChat
 
-1. 在仓库根目录打包：`node tools/channel-app/scripts/channel-app.mjs pack tools/channel-app/examples/external-sync`。
+1. 在仓库根目录打包：`npx @sealchat/cli app pack tools/sealchat-cli/templates/channel-app/external-sync`。
 2. 世界管理员在 **世界详情 → 频道应用** 导入 ZIP，批准能力并启用，点 **安装为世界实例**。
 3. 在“外部接入 token”中点 **生成 token**。明文只显示一次；遗失后只能重置，重置会让旧 token 和已连接的外部 WebSocket 立即失效。
 4. 实例行下方显示外部入口地址：`/api/v1/channel-apps/<worldAppId>/instances/<instanceId>/external/…`。
@@ -42,8 +42,8 @@ SEALCHAT_URL=https://chat.example.com SEALCHAT_WORLD_APP=<worldAppId> SEALCHAT_I
 
 ## 测试
 
-- `npm --prefix tools/channel-app run test:parity`：同一 `worker.js` 在 Node adapter 和 Goja 上跑相同用例，比对结果、帧和消息。
-- `npm --prefix tools/channel-app run verify:starter`：从干净副本执行 dev/build/check-backend/pack，并导入真实 SealChat（Local 与隔离 fake S3）。
+- `npm --prefix tools/sealchat-cli run test:parity`：同一 `worker.js` 在 Node adapter 和 Goja 上跑相同用例，比对结果、帧和消息。
+- `npm --prefix tools/sealchat-cli run verify:starter`：从干净副本执行 dev/build/check-backend/pack，并导入真实 SealChat（Local 与隔离 fake S3）。
 - `go test ./api -run ChannelAppExternal`：真实监听端口上运行上述 Node、Python 客户端和 Chrome 首帧认证。
 
 本地 Dev Host（`npm run dev`）不模拟外部网关；后台的 REST/WS 处理器请用以上测试或真实 SealChat 验证。

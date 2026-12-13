@@ -9,17 +9,17 @@
 ```powershell
 $ErrorActionPreference = 'Stop'
 $env:GOPROXY = 'off'
-$tool = 'tools/channel-app'
-$cli = "$tool/scripts/channel-app.mjs"
+$tool = 'tools/sealchat-cli'
+$cli = "$tool/dist/cli/bin.mjs"
 $app = Join-Path ([IO.Path]::GetTempPath()) ("sealchat-echo-" + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $app | Out-Null
-Get-ChildItem "$tool/examples/reverse-backend" -Exclude dist | Copy-Item -Destination $app -Recurse
+Get-ChildItem "$tool/templates/channel-app/reverse-backend" -Exclude dist | Copy-Item -Destination $app -Recurse
 function RunNode { & node @args; if ($LASTEXITCODE -ne 0) { throw "Node 命令失败：$args" } }
-RunNode $cli validate $app
-RunNode $cli build $app
-RunNode $cli check-backend $app --no-build
-RunNode $cli pack $app --no-build
-RunNode "$tool/scripts/build-sdk.mjs" --check
+RunNode $cli app validate $app
+RunNode $cli app build $app
+RunNode $cli app check-backend $app --no-build
+RunNode $cli app pack $app --no-build
+RunNode "ui/scripts/build-sdk.mjs" --check
 RunNode "$tool/scripts/run-tests.mjs" --only reverse-backend
 RunNode "$tool/scripts/test-go.mjs" api -run '^TestChannelAppReverseGateway$' -count=1
 Get-ChildItem "$app/dist/pack/*.zip"
@@ -34,7 +34,7 @@ Get-ChildItem "$app/dist/pack/*.zip"
 ```powershell
 $env:SEALCHAT_DEV_BACKEND_TOKEN = node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 $env:SEALCHAT_BACKEND_URL = 'ws://127.0.0.1:5180/api/v1/channel-apps/templates/dev/backend/ws'
-$hostProcess = Start-Process node -ArgumentList @($cli,'dev',"`"$app`"",'--static','--port','5180') -NoNewWindow -PassThru
+$hostProcess = Start-Process node -ArgumentList @($cli,'app','dev',"`"$app`"",'--static','--port','5180') -NoNewWindow -PassThru
 ```
 
 看到 `Dev Host: http://127.0.0.1:5180/` 后执行：

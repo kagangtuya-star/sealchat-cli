@@ -1,39 +1,8 @@
 {
   "schemaVersion": 1,
-  "defaultUpstream": "../sealchat",
+  "defaultUpstream": "../..",
   "githubRepo": "sealdice/sealchat",
   "githubRef": "main",
-  "packages": [
-    { "from": "tools/channel-app/packages/sdk", "to": "packages/sdk" },
-    { "from": "tools/channel-app/packages/dev-runtime", "to": "packages/dev-runtime" },
-    { "from": "tools/channel-app/packages/dev-host", "to": "packages/dev-host" }
-  ],
-  "templates": [
-    {
-      "id": "basic",
-      "from": "tools/channel-app/templates/basic",
-      "to": "templates/channel-app/basic",
-      "description": "Minimal Vue 3 frontend-only Channel App (shared storage + events + Three.js builtin ready)"
-    },
-    {
-      "id": "external-sync",
-      "from": "tools/channel-app/examples/external-sync",
-      "to": "templates/channel-app/external-sync",
-      "description": "Full-stack Channel App with Goja backend worker + External REST/WS gateway clients"
-    },
-    {
-      "id": "reverse-backend",
-      "from": "tools/channel-app/examples/reverse-backend",
-      "to": "templates/channel-app/reverse-backend",
-      "description": "Platform shared reverse-connected backend Channel App"
-    },
-    {
-      "id": "world-counter",
-      "from": "tools/channel-app/examples/world-counter",
-      "to": "templates/channel-app/world-counter",
-      "description": "Multi-world shared counter Channel App with reverse backend"
-    }
-  ],
   "skills": [
     { "id": "log-layout-style-designer", "from": "doc/skills/log-layout-style-designer", "to": "skills/log-layout-style-designer" },
     { "id": "sealchat-theater-room", "from": "doc/skills/skills sealchat-theater-room", "to": "skills/sealchat-theater-room" },
@@ -42,11 +11,11 @@
   "docs": [
     {
       "id": "channel-app-readme",
-      "from": "tools/channel-app/readme.md",
+      "from": "doc/channel-app-dev-tools.md",
       "to": "docs/upstream/channel-app-dev-tools.md",
       "category": "channel-app",
       "tags": ["channel-app", "dev-host", "cli", "limits", "external", "reverse-backend"],
-      "summary": "频道应用本地调试、打包、后台预算、外部网关与反向连接开发说明。"
+      "summary": "频道应用本地 CLI 源码联调、热更新、受管附件、打包、后台预算、外部网关与反向连接开发说明。"
     },
     {
       "id": "channel-app-framework",

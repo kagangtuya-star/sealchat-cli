@@ -67,6 +67,7 @@ export function sealchatChannelApp(options: { projectDir: string }): any {
       return command === 'build' ? { id: source, external: true } : threeModulePath()
     },
     load(id: string) {
+      if (/(^|[\\/])\.sealchat-dev([\\/]|$)/i.test(id)) this.error('Dev Host attachment storage cannot be imported')
       if (/^node:/.test(id)) this.error(`Channel App frontend cannot import ${id}`)
       return null
     },

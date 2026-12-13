@@ -14,6 +14,7 @@ import {
 import { getBoolFlag, getStringFlag, type ParsedArgs } from '../args'
 import { printOutput } from '../output'
 import { createClientFromFlags } from './mcp'
+import { DevAttachments } from '../../../dev-runtime/src/attachments'
 
 const USAGE = `sealchat app <command> [dir]
 
@@ -24,6 +25,7 @@ Local commands:
   create <dir> [--template ...]   Scaffold a new Channel App project
   validate [dir]                  Validate manifest.json against schema v1
   dev [dir] [--port 5180] [--static] [--limits <file>]
+  assets <list|stats|verify|gc> [dir] [--dry-run|--apply]
                                   Start local 3-client Dev Host + Dev Runtime
   test [dir] [--scenario <f>] [--cases <f>] [--limits <f>] [--skip-pack]
                                   Run automated headless local tests (ideal for AI Agents)
@@ -127,6 +129,24 @@ export async function runAppCommand(parsed: ParsedArgs): Promise<void> {
   }
 
   switch (sub) {
+    case 'assets': {
+      const [action, dir = '.'] = rest
+      const apply = parsed.flags.apply === true
+      if (rest.length > 2 || !['list', 'stats', 'verify', 'gc'].includes(action)
+        || Object.keys(parsed.flags).some(key => key !== 'json' && (action !== 'gc' || !['dry-run', 'apply'].includes(key)))
+        || ('apply' in parsed.flags && (!apply || 'dry-run' in parsed.flags))) throw Error(USAGE)
+      readProjectManifest(path.resolve(dir))
+      const assets = new DevAttachments(path.resolve(dir))
+      if (action === 'verify' || action === 'gc') {
+        const report = assets.verify(action === 'gc' && apply)
+        console.log(JSON.stringify(report, null, 2))
+        if (report.missing.length || (action === 'verify' && report.orphans.length)) process.exitCode = 1
+      } else {
+        const rows = assets.inspect()
+        console.log(JSON.stringify(action === 'list' ? rows : { count: rows.length, bytes: rows.reduce((n, r) => n + r.size, 0) }, null, 2))
+      }
+      return
+    }
     case 'templates': {
       const list = listAppTemplates().map((t) => ({ id: t.id, description: t.description }))
       printOutput({ templates: list }, {
@@ -153,8 +173,8 @@ export async function runAppCommand(parsed: ParsedArgs): Promise<void> {
           `Directory: ${res.dir}`,
           `Next steps:`,
           `  cd ${path.relative(process.cwd(), res.dir) || '.'}`,
-          `  npx @sealchat/cli app test .`,
-          `  npx @sealchat/cli app dev .`,
+          `  npm test`,
+          `  npm run dev`,
         ].join('\n'),
       })
       return
@@ -240,6 +260,7 @@ export async function runAppCommand(parsed: ParsedArgs): Promise<void> {
       const port = Number(getStringFlag(parsed.flags, 'port') || 5180)
       const session = await startDev(projectDir, {
         port,
+        liveHost: process.env.SEALCHAT_SOURCE_DEV === '1',
         static: getBoolFlag(parsed.flags, 'static'),
         scenario: getStringFlag(parsed.flags, 'scenario'),
         limits,
@@ -251,6 +272,7 @@ export async function runAppCommand(parsed: ParsedArgs): Promise<void> {
       }
       process.on('SIGINT', stop)
       process.on('SIGTERM', stop)
+      if (process.connected) process.once('disconnect', stop)
       return
     }
 

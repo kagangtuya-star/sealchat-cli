@@ -173,10 +173,10 @@ export function checkBackendWithGoja(
   }
 
   const repoCandidate = options.sealchatRepo || process.env.SEALCHAT_REPO_DIR
-  if (repoCandidate && fs.existsSync(path.join(repoCandidate, 'tools/channel-app/checker/main.go'))) {
+  if (repoCandidate && fs.existsSync(path.join(repoCandidate, 'tools/channel-app-checker/main.go'))) {
     const res = spawnSync(
       'go',
-      ['run', './tools/channel-app/checker', ...limitsArgs, absWorker],
+      ['run', './tools/channel-app-checker', ...limitsArgs, absWorker],
       { cwd: repoCandidate, encoding: 'utf8', env: { ...process.env, GOFLAGS: '-mod=readonly' } },
     )
     if ((res.error as any)?.code !== 'ENOENT') {

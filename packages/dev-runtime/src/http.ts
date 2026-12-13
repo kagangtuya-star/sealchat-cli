@@ -10,7 +10,9 @@ import http from 'node:http'
 import path from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { CHANNEL_APP_THREE_VERSION } from '../../sdk/src/manifest'
-import { isEmbedHandshakeRequest } from '../../sdk/src/protocol'
+import { isEmbedHandshakeRequest, isEmbedRequest } from '../../sdk/src/protocol'
+import { attachmentHasFile } from '../../sdk/src/attachments'
+import { MAX_ATTACHMENT } from './attachments'
 import type { ChannelAppManifestV1 } from '../../sdk/src/types'
 import type { DevServer, WorldRole } from './server'
 import type { HostSession } from './session'
@@ -32,6 +34,7 @@ const escapeInlineJSON = (value: unknown) => JSON.stringify(value).replace(/</g,
 export interface DevHttpOptions {
   server: DevServer
   hostDir: string
+  hostUrl?: string
   // Built frontend tree (dist/frontend) or a Vite dev URL for HMR.
   appDir?: string
   appUrl?: string
@@ -91,13 +94,42 @@ export function startDevHttpServer(options: DevHttpOptions): Promise<DevHttpServ
     send(res, 200, body, { 'Content-Type': type, ...headers })
   }
 
-  const httpServer = http.createServer((req, res) => {
+  const httpServer = http.createServer(async (req, res) => {
     const url = new URL(req.url || '/', 'http://local')
     const publicHeaders = { 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin', 'Cache-Control': 'no-store' }
+    if (req.method === 'POST' && url.pathname === '/__devhost/upload') {
+      if (req.headers.origin !== base || req.headers.authorization !== `Bearer ${token}`) return send(res, 403, 'PERMISSION_DENIED')
+      try {
+        const message = JSON.parse(decodeURIComponent(String(req.headers['x-embed-request'])))
+        if (!isEmbedRequest(message) || !attachmentHasFile(message.method)) return send(res, 400, 'INVALID_PARAMS')
+        const session = [...runtime.clients].flatMap(c => [...c.sessions]).find(s => s.id === message.sessionId)
+        if (!session) return send(res, 404, 'SESSION_EXPIRED')
+        const size = Number(req.headers['content-length'])
+        if (!Number.isSafeInteger(size) || size < 1) return send(res, 400, 'INVALID_PARAMS')
+        if (size > MAX_ATTACHMENT) return send(res, 413, 'PAYLOAD_TOO_LARGE')
+        const chunks: Buffer[] = []
+        for await (const chunk of req) chunks.push(chunk)
+        const file = new Blob([Buffer.concat(chunks)], { type: req.headers['content-type'] })
+        session.receive({ ...message, params: { ...message.params as object, file } })
+        return send(res, 202, '')
+      } catch { return send(res, 400, 'INVALID_PARAMS') }
+    }
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'method not allowed')
+    const match = /^\/__attachments\/([a-f0-9]{32})$/.exec(url.pathname)
+    if (match) {
+      try {
+        const asset = runtime.attachments?.read(match[1])
+        if (asset) return send(res, 200, asset.data, { ...publicHeaders, 'Content-Type': asset.type, 'Content-Security-Policy': "default-src 'none'; sandbox" })
+      } catch { /* missing or unreadable */ }
+      return send(res, 404, 'not found', publicHeaders)
+    }
     if (url.pathname === '/' || url.pathname === '/index.html') {
-      return serveFile(res, path.join(options.hostDir, 'index.html'), { 'Cache-Control': 'no-store' }, (html) => html.replace('</head>',
-        `<script>window.__DEV_HOST__=${escapeInlineJSON({ token, appEntryUrl: appEntryUrl(), wsPath: '/__devhost/ws' })};</script></head>`))
+      return serveFile(res, path.join(options.hostDir, 'index.html'), { 'Cache-Control': 'no-store' }, (html) => {
+        if (options.hostUrl) html = html.replace('<script type="module" src="./src/main.ts"></script>',
+          `<script type="module" src="${options.hostUrl}@vite/client"></script><script type="module" src="${options.hostUrl}src/main.ts"></script>`)
+        return html.replace('</head>',
+          `<script>window.__DEV_HOST__=${escapeInlineJSON({ token, appEntryUrl: appEntryUrl(), wsPath: '/__devhost/ws' })};</script></head>`)
+      })
     }
     if (url.pathname.startsWith('/__host/')) return serveFile(res, safeJoin(options.hostDir, url.pathname.slice('/__host/'.length)), { 'Cache-Control': 'no-store' })
     if (url.pathname.startsWith('/__libs/three/')) {
@@ -148,6 +180,7 @@ export function startDevHttpServer(options: DevHttpOptions): Promise<DevHttpServ
     httpServer.listen(options.port ?? 0, host, () => {
       const address = httpServer.address() as AddressInfo
       base = `http://${host}:${address.port}`
+      if (runtime.attachments) runtime.attachments.base = base
       resolve({
         url: base, token, appEntryUrl: appEntryUrl(),
         close: () => new Promise<void>((done) => {
@@ -199,6 +232,11 @@ function attachControlSocket(runtime: DevServer, ws: DevSocket, onClose: () => v
           return
         }
         case 'request': sessions.get(String(message.sessionId))?.receive(message.message); return
+        case 'attachmentFault':
+          if (!['', 'INTERNAL_ERROR', 'PAYLOAD_TOO_LARGE', 'REVISION_CONFLICT'].includes(message.code)) throw Error('INVALID_PARAMS')
+          runtime.attachmentFault = message.code
+          runtime.notify()
+          break
         case 'detach': { const session = sessions.get(String(message.sessionId)); session?.close(false); sessions.delete(String(message.sessionId)); return }
         case 'connect': {
           const channel = findChannel(message.worldId, message.channelId)

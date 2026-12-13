@@ -12,6 +12,16 @@ const lastPing = ref('')
 const threeRevision = ref('')
 const origin = ref('')
 const error = ref('')
+const preview = ref('')
+async function upload(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file || !client) return
+  error.value = ''
+  try { preview.value = (await client.attachments.uploadImage(file)).url }
+  catch (err) { error.value = err instanceof SealChatEmbedError ? err.code : String(err) }
+  finally { input.value = '' }
+}
 let client: ChannelEmbedClient | null = null
 
 // Opaque-origin check: a managed app must not share SealChat's origin.
@@ -103,6 +113,8 @@ onBeforeUnmount(() => client?.close())
     </dl>
     <button id="inc" type="button" :disabled="status !== 'connected'" @click="increment">+1</button>
     <button id="ping" type="button" :disabled="status !== 'connected'" @click="ping">ping</button>
+    <label>上传图片 <input id="image-upload" type="file" accept="image/png,image/jpeg,image/gif,image/webp" :disabled="status !== 'connected'" @change="upload"></label>
+    <img v-if="preview" id="preview" :src="preview" alt="上传预览" width="48" height="48">
     <p v-if="error" id="error" class="error">{{ error }}</p>
   </main>
 </template>

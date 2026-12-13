@@ -27,7 +27,7 @@ const rows = computed(() => {
             <td>{{ record.id }}</td>
             <td>{{ record.dir }}</td>
             <td>{{ record.clientId || '' }}</td>
-            <td>{{ record.method || record.topic || '' }}</td>
+            <td>{{ record.method || record.topic || '' }} <small v-if="record.method?.startsWith('attachments.')">{{ record.message }}</small></td>
             <td>{{ record.contextVersion ?? '' }}</td>
             <td>{{ record.seq ?? '' }}</td>
             <td>{{ record.revision ?? '' }}</td>

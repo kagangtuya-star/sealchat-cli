@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import ClientPane from './ClientPane.vue'
 import ProtocolInspector from './ProtocolInspector.vue'
+import AttachmentInspector from './AttachmentInspector.vue'
 import { call, connectLink, link, send } from './devLink'
 
 const world = computed(() => link.state?.worlds[0])
@@ -89,6 +90,7 @@ onMounted(connectLink)
         </tbody>
       </table>
     </section>
+    <AttachmentInspector v-if="singleClient === null" />
     <ProtocolInspector v-if="singleClient === null" />
   </main>
 </template>

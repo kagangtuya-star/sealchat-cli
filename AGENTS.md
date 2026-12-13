@@ -33,7 +33,8 @@ For local Channel App development and testing, prefer Node.js v24.15.0. Check `n
 
 ## Repo Maintenance Commands (When Developing `@sealchat/cli` Itself)
 
-- Sync SDK, runtime, templates, docs, and skills from upstream SealChat: `npm run sync:upstream` (defaults to `../sealchat`; supports `--source <path>` or `--github sealdice/sealchat`).
+- This checkout owns the SDK, Dev Host, Dev Runtime and templates. `npm run sync:upstream` imports only the collaboration adapter, docs and skills from SealChat (default `../..`, or pass `-- --source <path>`).
+- After SDK changes, run `npm --prefix ui run sdk:sync` in SealChat with `SEALCHAT_CLI_PATH` pointing to this checkout, then `npm run test:parity` here. Set `SEALCHAT_REPO_DIR` if SealChat is not at `../..`.
 - Never manually edit mirrored files inside `docs/upstream/`; update upstream SealChat and re-run `npm run sync:upstream`.
 - Build precompiled CLI + Dev Host bundles: `npm run build`
 - Type-check & run tests: `npm run type-check && npm test`

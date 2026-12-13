@@ -1,6 +1,8 @@
 node_modules/
 dist/
 .sealchat-cache/
+.sealchat-dev/
+.sealchat.local.json
 .env
 .env.local
 .env.secrets

@@ -44,6 +44,9 @@
     "build": "node scripts/build-dist.mjs",
     "type-check": "tsc --noEmit",
     "test": "node scripts/run-tests.mjs",
+    "test:browser": "node scripts/run-tests.mjs --browser",
+    "test:parity": "node scripts/run-tests.mjs --parity",
+    "verify:starter": "node scripts/verify-starter.mjs",
     "prepublishOnly": "npm run build && npm run type-check && npm test"
   },
   "dependencies": {

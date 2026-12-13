@@ -32,10 +32,13 @@ export function loadScenario(server: DevServer, scenario: ScenarioFile, baseDir:
         : appSpec.manifest
       const app = world.installApp(manifest, { approve: appSpec.approve ?? 'all', enabled: appSpec.enabled, config: appSpec.config, secrets: appSpec.secrets })
       app.templateRef = appSpec.templateRef || ''
-      for (const instance of appSpec.instances || [{ scope: 'world' as const }]) {
+      const instances = appSpec.instances || [{ scope: 'world' as const }]
+      for (const [index, instance] of instances.entries()) {
         const channel = world.channels.get(instance.channelId || spec.channels[0].id)
         if (!channel) throw new Error(`scenario: unknown channel ${instance.channelId}`)
-        channel.installInstance(app, { scope: instance.scope || 'world', id: instance.id, name: instance.name })
+        const id = instance.id || `dev-${app.appId}-${index}`
+        if (world.instances.has(id)) throw new Error(`scenario: duplicate instance ${id}`)
+        channel.installInstance(app, { scope: instance.scope || 'world', id, name: instance.name })
       }
     }
   }

@@ -86,7 +86,7 @@ sealchat docs read channel-app-readme --section "实时协作与频道热状态"
 ## 从上游 SealChat 同步更新
 
 ```bash
-# 从同级本地仓库 ../sealchat 同步最新 SDK、Runtime、模板、文档与 Skills
+# 默认从 ../.. 同步协作脚本、文档与 Skills；其他布局传 -- --source <目录>
 npm run sync:upstream
 
 # 或从 GitHub 拉取指定分支/标签
@@ -97,7 +97,17 @@ node scripts/sync-from-sealchat.mjs --github sealdice/sealchat --ref main
 
 ## 已创建项目如何更新 CLI
 
-`init` 和 `app create` 生成的项目脚本使用 `npx @sealchat/cli`，不会安装固定的 CLI 依赖，也没有后台自动升级机制。未指定版本的 `npx` 可以使用项目中已有的 CLI；从 registry 获取时则受 npm 缓存及网络状态影响，不能保证每次运行都使用最新版本。
+`init` 和 `app create` 会复制 `sealchat.mjs`。在应用目录运行 `npm run dev`，或在工作区运行 `npm run sealchat -- app dev apps/my-app`。旧项目可从 `templates/workspace/` 引入启动器，将脚本中的 `npx @sealchat/cli` 替换为 `node sealchat.mjs`。
+
+本地开发在受信任的工作区根目录创建 `.sealchat.local.json`（不提交、不跨机器同步）：
+
+```json
+{"cli":{"source":"local","path":"../sealchat/tools/sealchat-cli","watch":true}}
+```
+
+优先级：`--cli-path <目录>`、`SEALCHAT_CLI_PATH`、从启动器向上到 `.sealchat.json` 之间最近的本机配置、项目安装版本、npm exec。配置内路径相对配置文件，参数和环境变量相对当前目录。指定本地路径失败时不会回退。只在可信源码目录使用本地配置。首次使用需在 CLI 仓库安装匹配当前平台的依赖。
+
+源码模式直接编译 CLI。应用和 Dev Host 通过 Vite 更新；后端 Worker 单独重载。CLI、Runtime、manifest 和场景变动会重启会话，内存状态重置。`watch: false` 关闭工具链监听，使用已构建的 Dev Host。发布前在 SealChat 根目录执行 `npm --prefix ui run sdk:sync`，再执行 `npm run test:parity`（CLI 目录），验证 SDK 快照、Goja 和协议。
 
 需要明确使用当前最新正式版时，运行：
 

@@ -34,6 +34,7 @@ export function listAppTemplates(): TemplateInfo[] {
 function copyDir(src: string, dst: string) {
   fs.mkdirSync(dst, { recursive: true })
   for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    if (['node_modules', 'dist', '.sealchat.local.json', '.sealchat-cache', '.sealchat-dev'].includes(entry.name)) continue
     const s = path.join(src, entry.name)
     const d = path.join(dst, entry.name)
     if (entry.isDirectory()) {
@@ -95,19 +96,16 @@ export function createChannelApp(options: CreateAppOptions): CreateAppResult {
     ? JSON.parse(fs.readFileSync(pkgPath, 'utf8'))
     : { name: slug, private: true, version: '0.1.0', type: 'module' }
   pkg.name = slug
+  fs.copyFileSync(path.join(packageRoot, 'templates/workspace/sealchat.mjs'), path.join(targetDir, 'sealchat.mjs'))
   pkg.scripts = {
-    dev: 'npx @sealchat/cli app dev .',
-    validate: 'npx @sealchat/cli app validate .',
-    test: 'npx @sealchat/cli app test .',
-    build: 'npx @sealchat/cli app build .',
-    pack: 'npx @sealchat/cli app pack .',
-    deploy: 'npx @sealchat/cli app deploy .',
+    sealchat: 'node sealchat.mjs',
+    ...Object.fromEntries(['dev', 'validate', 'test', 'build', 'pack', 'deploy'].map(cmd => [cmd, `node sealchat.mjs app ${cmd} .`])),
   }
   fs.writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`)
 
   const gitignorePath = path.join(targetDir, '.gitignore')
   if (!fs.existsSync(gitignorePath)) {
-    fs.writeFileSync(gitignorePath, 'node_modules/\ndist/\n.sealchat-cache/\n.env\n.env.local\n.env.secrets\n')
+    fs.writeFileSync(gitignorePath, 'node_modules/\ndist/\n.sealchat-cache/\n.sealchat-dev/\n.sealchat.local.json\n.env\n.env.local\n.env.secrets\n')
   }
 
   const insideWorkspace = hasParentAgentGuide(path.dirname(targetDir))

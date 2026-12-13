@@ -76,7 +76,7 @@ export async function runInitCommand(parsed: ParsedArgs): Promise<void> {
 
   // 3. Write AGENTS.md & CLAUDE.md from workspace template
   const tplRoot = path.join(packageRoot, 'templates/workspace')
-  for (const filename of ['AGENTS.md', 'CLAUDE.md', 'CAPABILITIES.md', '.gitignore', '.env.local.example']) {
+  for (const filename of ['AGENTS.md', 'CLAUDE.md', 'CAPABILITIES.md', '.gitignore', '.env.local.example', 'sealchat.mjs']) {
     const src = path.join(tplRoot, filename)
     const dst = path.join(targetDir, filename)
     if (fs.existsSync(src) && (force || !fs.existsSync(dst))) {
@@ -115,9 +115,10 @@ export async function runInitCommand(parsed: ParsedArgs): Promise<void> {
           version: '0.1.0',
           type: 'module',
           scripts: {
-            'docs:index': 'npx @sealchat/cli docs index',
-            'mcp:status': 'npx @sealchat/cli auth status',
-            'mcp:tools': 'npx @sealchat/cli mcp tools',
+            sealchat: 'node sealchat.mjs',
+            'docs:index': 'node sealchat.mjs docs index',
+            'mcp:status': 'node sealchat.mjs auth status',
+            'mcp:tools': 'node sealchat.mjs mcp tools',
           },
         },
         null,
@@ -141,7 +142,7 @@ export async function runInitCommand(parsed: ParsedArgs): Promise<void> {
   const result = {
     ok: true,
     dir: targetDir,
-    files: ['AGENTS.md', 'CLAUDE.md', 'CAPABILITIES.md', '.sealchat.json', '.gitignore', '.env.local.example', 'docs/INDEX.md', 'docs/catalog.json', '.agents/skills/'],
+    files: ['AGENTS.md', 'CLAUDE.md', 'CAPABILITIES.md', '.sealchat.json', 'sealchat.mjs', '.gitignore', '.env.local.example', 'docs/INDEX.md', 'docs/catalog.json', '.agents/skills/'],
     ...(createdApp ? { app: createdApp } : {}),
   }
 
@@ -153,7 +154,7 @@ export async function runInitCommand(parsed: ParsedArgs): Promise<void> {
       ...(createdApp ? [`Starter app created -> ${path.relative(targetDir, createdApp.dir)} (${createdApp.appId})`] : []),
       ``,
       createdApp
-        ? `From the starter app directory, run: npx @sealchat/cli app test . --json`
+        ? `From the starter app directory, run: npm test -- --json`
         : `Planning a Channel App? Read CAPABILITIES.md, then ask about the user's goal. Look up details only as needed.`,
     ].join('\n'),
   })

@@ -8,9 +8,9 @@
 
 ```powershell
 $env:SEALCHAT_DEV_BACKEND_TOKEN = node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
-$app = 'tools/channel-app/examples/world-counter'
-$cli = 'tools/channel-app/scripts/channel-app.mjs'
-$hostProcess = Start-Process node -ArgumentList @($cli, 'dev', $app, '--static', '--port', '5180') -NoNewWindow -PassThru
+$app = 'tools/sealchat-cli/templates/channel-app/world-counter'
+$cli = 'tools/channel-app/dist/cli/bin.mjs'
+$hostProcess = Start-Process node -ArgumentList @($cli,'app', 'dev', $app, '--static', '--port', '5180') -NoNewWindow -PassThru
 ```
 
 看到 `Dev Host` 后，在同一个 PowerShell 会话中运行：
@@ -23,4 +23,4 @@ try { node "$app/dev/counter-backend.mjs" } finally { Stop-Process -Id $hostProc
 
 ## 打包与部署
 
-`node tools/channel-app/scripts/channel-app.mjs pack tools/channel-app/examples/world-counter` 生成可上传的平台模板 ZIP。`dev/` 不会打入 ZIP。上传后启用模板的共享后端，用模板提供的 WSS 地址和模板 token 分别设置 `SEALCHAT_BACKEND_URL` 和 `SEALCHAT_BACKEND_TOKEN`，在独立的 Node 24+ 进程中运行 `dev/counter-backend.mjs`。各世界从同一模板导入、批准能力并启用即可，无需世界 token。
+`npx @sealchat/cli app pack tools/sealchat-cli/templates/channel-app/world-counter` 生成可上传的平台模板 ZIP。`dev/` 不会打入 ZIP。上传后启用模板的共享后端，用模板提供的 WSS 地址和模板 token 分别设置 `SEALCHAT_BACKEND_URL` 和 `SEALCHAT_BACKEND_TOKEN`，在独立的 Node 24+ 进程中运行 `dev/counter-backend.mjs`。各世界从同一模板导入、批准能力并启用即可，无需世界 token。

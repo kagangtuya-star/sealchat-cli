@@ -11,9 +11,18 @@ const outDir = path.join(repoRoot, 'dist/tests')
 fs.rmSync(outDir, { recursive: true, force: true })
 fs.mkdirSync(outDir, { recursive: true })
 
+const browser = process.argv.includes('--browser')
+const parity = process.argv.includes('--parity')
+const only = process.argv.indexOf('--only')
 const entries = fs
   .readdirSync(testsDir)
   .filter((f) => f.endsWith('.test.ts'))
+  .filter(f => {
+    if (only >= 0) return f === `${process.argv[only + 1]}.test.ts`
+    if (browser) return f.endsWith('.browser.test.ts')
+    if (f.endsWith('.browser.test.ts')) return false
+    return parity === ['backend-parity.test.ts', 'limits.test.ts', 'contract.test.ts'].includes(f)
+  })
   .sort()
 
 if (!entries.length) {

@@ -499,6 +499,8 @@ export class DevWorld {
 export interface DevServerOptions { seed?: number; clock?: ClockMode; inspectorLimit?: number; backendLimits?: Partial<BackendLimits> }
 
 export class DevServer {
+  attachments?: import('./attachments').DevAttachments
+  attachmentFault = ''
   reverseBackend?: import('./reverse').DevReverseBackend
   readonly backendLimits: BackendLimits
   readonly scheduler: Scheduler
@@ -681,6 +683,10 @@ export class DevServer {
 
   // state is the inspector/scenario view: plain JSON, no credentials.
   state() {
+    let attachments: ReturnType<import('./attachments').DevAttachments['inspect']> = []
+    let attachmentError = ''
+    try { attachments = this.attachments?.inspect() ?? [] }
+    catch { attachmentError = '本地资源索引无法读取' }
     return {
       now: this.scheduler.now(),
       worlds: [...this.worlds.values()].map((world) => ({
@@ -696,6 +702,8 @@ export class DevServer {
         sessions: [...client.sessions].map((session) => ({ id: session.id, instanceId: session.instance.id, contextVersion: session.contextVersion, storageSeq: session.storageSeq, topics: [...session.topics] })),
       })),
       messages: this.messages.slice(-200),
+      attachmentFault: this.attachmentFault,
+      attachments, attachmentError,
       storage: this.storage.dump(),
     }
   }

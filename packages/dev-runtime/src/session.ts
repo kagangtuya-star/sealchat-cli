@@ -19,6 +19,8 @@ import { type ClientFaults, defaultFaults } from './scheduler'
 import { DevRuntimeError, type StorageMutation } from './storage'
 import { type DevChannel, type DevInstance, type DevServer, type DevUser, type DevWorld, RESERVED_TOPICS } from './server'
 import { BackendError } from './backend'
+import { attachmentCapability, validateAttachmentParams } from '../../sdk/src/attachments'
+import { MAX_ATTACHMENT } from './attachments'
 
 export type HostMessage = EmbedResponse | EmbedEvent
 export type HostSink = (message: HostMessage) => void
@@ -36,11 +38,11 @@ export interface GatewayNotification {
 const EVENT_TOPIC = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,63}$/
 const CONTEXT_SENSITIVE = (method: string) => method.startsWith('storage.') || method === 'members.list' || method === 'member.getCurrent'
   || method.startsWith('characters.') || method.startsWith('characterCard.') || method.startsWith('theater.character.')
-  || method === 'permissions.getCurrent' || method === 'events.publish' || method === 'events.subscribe' || method === 'messages.send' || method === 'attachments.uploadImage'
+  || method === 'permissions.getCurrent' || method === 'events.publish' || method === 'events.subscribe' || method === 'messages.send' || !!attachmentCapability(method)
   || method === 'backend.call' || method === 'realtime.send' || method === 'state.get'
 // Production methods the Dev Runtime does not emulate answer NOT_SUPPORTED,
 // never a fake success.
-const NOT_EMULATED = (method: string) => method.startsWith('characterCard.') || method.startsWith('theater.') || method === 'attachments.uploadImage'
+const NOT_EMULATED = (method: string) => method.startsWith('characterCard.') || method.startsWith('theater.')
 
 const jsonSize = (value: unknown) => {
   const json = JSON.stringify(value)
@@ -109,8 +111,10 @@ export class HostSession {
     this.server.record({ dir: 'request', clientId: this.client.id, sessionId: this.id, instanceId: this.instance.id, requestId: message.requestId, method: message.method, contextVersion: message.contextVersion })
     this.server.scheduler.schedule(this.server.scheduler.delay(this.client.faults), () => {
       const respond = (response: EmbedResponse) => this.respond(message, response, started)
-      if (message.method === 'backend.call' || message.method === 'realtime.send' || message.method === 'state.get') {
-        this.backendCall(message).then(
+      const attachment = attachmentCapability(message.method)
+      if (attachment || message.method === 'backend.call' || message.method === 'realtime.send' || message.method === 'state.get') {
+        const task = attachment ? this.attachmentCall(message, attachment) : this.backendCall(message)
+        task.then(
           (result) => respond({ type: CHANNEL_EMBED_RESPONSE, version: 1, sessionId: this.id, requestId: message.requestId, ok: true, result: result === undefined ? null : result }),
           (error) => respond({ type: CHANNEL_EMBED_RESPONSE, version: 1, sessionId: this.id, requestId: message.requestId, ok: false, error: errorPayload(error) }),
         )
@@ -137,9 +141,41 @@ export class HostSession {
       if (response.ok && CONTEXT_SENSITIVE(message.method) && message.contextVersion !== this.contextVersion) {
         response = { ...response, ok: false, result: undefined, error: { code: 'CONTEXT_CHANGED', message: 'context changed before response' } }
       }
-      this.server.record({ dir: 'response', clientId: this.client.id, sessionId: this.id, instanceId: this.instance.id, requestId: message.requestId, method: message.method, error: response.error?.code, durationMs: this.server.scheduler.now() - started, seq: (response.result as any)?.seq, revision: (response.result as any)?.revision })
+      const asset = attachmentCapability(message.method) ? response.result as any : undefined
+      this.server.record({ dir: 'response', clientId: this.client.id, sessionId: this.id, instanceId: this.instance.id, requestId: message.requestId, method: message.method, error: response.error?.code, durationMs: this.server.scheduler.now() - started, seq: (response.result as any)?.seq, revision: (response.result as any)?.revision,
+        message: asset?.attachmentId ? `${asset.attachmentId} ${asset.filename || ''} ${asset.size ? `${asset.size} B` : ''}` : undefined })
       this.sink(response)
     })
+  }
+
+  private async attachmentCall(request: EmbedRequest, capability: string) {
+    const check = () => {
+      if (this.closed) throw new DevRuntimeError('SESSION_EXPIRED')
+      if (!this.client.connected) throw new DevRuntimeError('WS_OFFLINE')
+      this.need(capability)
+      if (request.contextVersion !== this.contextVersion) throw new DevRuntimeError('CONTEXT_CHANGED')
+      if (!this.client.role() || (capability !== 'attachments.read' && this.client.role() === 'spectator')) throw new DevRuntimeError('PERMISSION_DENIED')
+    }
+    check()
+    const p = (request.params ?? {}) as Record<string, any>
+    validateAttachmentParams(request.method, p)
+    if (p.file?.size > MAX_ATTACHMENT) throw new DevRuntimeError('PAYLOAD_TOO_LARGE')
+    const bytes = p.file ? Buffer.from(await p.file.arrayBuffer()) : undefined
+    check()
+    if (this.server.attachmentFault) throw new DevRuntimeError(this.server.attachmentFault)
+    if (!this.server.attachments) throw new DevRuntimeError('NOT_SUPPORTED', 'attachment directory not configured')
+    try {
+      const result = this.server.attachments.execute({
+        owner: JSON.stringify([this.instance.app.appId, this.instance.owner()]),
+        instanceId: this.instance.id, user: this.client.user.id,
+        manage: this.has('attachments.manage') && ['owner', 'admin'].includes(this.client.role() || ''),
+      }, request.method, p, bytes)
+      if (capability !== 'attachments.read') this.server.notify()
+      return result
+    } catch (error) {
+      if (error instanceof DevRuntimeError) throw error
+      throw new DevRuntimeError('INTERNAL_ERROR', 'attachment storage failed')
+    }
   }
 
   // backendCall runs one foreground execution for this session's real user.
@@ -186,7 +222,7 @@ export class HostSession {
     const p = params as Record<string, any>
     const method = request.method
     if (method.startsWith('storage.') && !this.has(method === 'storage.get' || method === 'storage.list' || method === 'storage.snapshot' ? 'storage.read' : 'storage.write')) throw new DevRuntimeError('CAPABILITY_DENIED')
-    for (const [name, capability] of [['events.publish', 'events.publish'], ['events.subscribe', 'events.subscribe'], ['messages.send', 'messages.send'], ['attachments.uploadImage', 'attachments.upload']] as const) {
+    for (const [name, capability] of [['events.publish', 'events.publish'], ['events.subscribe', 'events.subscribe'], ['messages.send', 'messages.send']] as const) {
       if (method === name && !this.has(capability)) throw new DevRuntimeError('CAPABILITY_DENIED')
     }
     if (method.startsWith('characterCard.') && !this.has(method === 'characterCard.updateAttrs' ? 'characterCard.write' : 'characterCard.read')) throw new DevRuntimeError('CAPABILITY_DENIED')
