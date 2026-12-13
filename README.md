@@ -53,6 +53,12 @@ npx @sealchat/cli app deploy apps/my-counter \
 
 所有数据与操作命令均支持 `--json` 输出稳定 JSON 与退出码，专为 AI Coding Agent 自动化工作流设计。
 
+## 同世界跨应用联调
+
+在 CLI 源码仓库构建后运行 `node dist/cli/bin.mjs app dev examples/interop --workspace`，或运行 `node dist/cli/bin.mjs app test examples/interop --workspace --json`。示例包含战斗、角色和背包应用，两个频道、两个角色实例和三名用户。工作区使用 `dev/scenario.json`，各应用的 `manifest` 相对于工作区根目录。
+
+线上从 `sealchat app list --interop --world W` 开始。多实例必须显式选择；存储键使用位置参数。详见[跨应用协议](docs/upstream/channel-app-interop.md)。
+
 ## 多人应用的后端权限与事件
 
 开发世界共享的应用时，先区分三个问题：应用获准调用哪些能力、当前用户能做什么、哪些连接应收到通知。

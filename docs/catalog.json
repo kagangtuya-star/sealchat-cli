@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-13T06:13:06.274Z",
-  "upstreamCommit": "6bd3e8d90e116d420d8a319d1582984da4110917",
+  "generatedAt": "2026-12-13T09:43:21.351Z",
+  "upstreamCommit": null,
   "docs": [
     {
       "id": "channel-app-readme",
@@ -580,6 +580,61 @@
       ]
     },
     {
+      "id": "channel-app-interop",
+      "title": "频道应用互操作（App Interop）",
+      "category": "channel-app",
+      "tags": [
+        "channel-app",
+        "interop",
+        "rpc",
+        "storage",
+        "workspace",
+        "mcp"
+      ],
+      "summary": "同世界跨应用调用、实例解析、授权、存储 CAS、事件、绑定及多应用联调。",
+      "file": "docs/upstream/channel-app-interop.md",
+      "upstreamPath": "doc/channel-app-interop.md",
+      "bytes": 6633,
+      "lines": 105,
+      "headings": [
+        {
+          "level": 1,
+          "title": "频道应用互操作（App Interop）",
+          "line": 1
+        },
+        {
+          "level": 2,
+          "title": "声明与审批",
+          "line": 5
+        },
+        {
+          "level": 2,
+          "title": "解析与绑定",
+          "line": 41
+        },
+        {
+          "level": 2,
+          "title": "委托与存储",
+          "line": 57
+        },
+        {
+          "level": 2,
+          "title": "事件",
+          "line": 72
+        },
+        {
+          "level": 2,
+          "title": "CLI 和 MCP",
+          "line": 78
+        },
+        {
+          "level": 2,
+          "title": "本地工作区",
+          "line": 93
+        }
+      ]
+    },
+    {
       "id": "mcp",
       "title": "平台 MCP 接入",
       "category": "mcp",
@@ -592,11 +647,11 @@
         "workbench",
         "search"
       ],
-      "summary": "SealChat 平台 MCP 接入、47 工具与 30 Scopes 权限表、multipart 上传与 CLI 部署闭环示例。",
+      "summary": "SealChat 平台 MCP 接入、49 工具与 34 Scopes 权限表、multipart 上传与 CLI 部署闭环示例。",
       "file": "docs/upstream/mcp.md",
       "upstreamPath": "doc/mcp.md",
-      "bytes": 46434,
-      "lines": 359,
+      "bytes": 48293,
+      "lines": 364,
       "headings": [
         {
           "level": 1,
@@ -626,42 +681,42 @@
         {
           "level": 2,
           "title": "综合搜索",
-          "line": 131
+          "line": 135
         },
         {
           "level": 2,
           "title": "分页、并发及错误",
-          "line": 169
+          "line": 173
         },
         {
           "level": 2,
           "title": "文件上传",
-          "line": 181
+          "line": 185
         },
         {
           "level": 3,
           "title": "业务消费示例",
-          "line": 209
+          "line": 213
         },
         {
           "level": 3,
           "title": "从背景/BGM 到切换场景",
-          "line": 243
+          "line": 247
         },
         {
           "level": 2,
           "title": "频道应用（channel_app）",
-          "line": 269
+          "line": 273
         },
         {
           "level": 2,
           "title": "布局频道（workbench）",
-          "line": 279
+          "line": 284
         },
         {
           "level": 2,
           "title": "示例：本地打包 → 远端部署 → 编排布局频道",
-          "line": 306
+          "line": 311
         }
       ]
     },

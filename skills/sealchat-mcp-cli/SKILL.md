@@ -5,6 +5,8 @@ description: Use @sealchat/cli as a stateless CLI wrapper for all 47+ SealChat M
 
 # SealChat MCP CLI Automation Skill
 
+For cross-app access, use `app list --interop --world W`, `app instances <appId> --world W`, then `app inspect <appId> --instance I --world W`. Require explicit target selection and authorization before writes. Pass storage keys positionally, never via `--key`. Use `--if-revision`, `--request-id` and confirmed `--yes` for storage writes. Check the `channel-app-interop` document for scopes and uncertain outcomes.
+
 Use this skill whenever interacting with a live SealChat server via `@sealchat/cli` (`sealchat mcp ...`, `sealchat workbench ...`, `sealchat worlds`, `sealchat channels`, `sealchat app deploy`).
 
 ## 1. Why CLI Instead of Adding MCP Server to Agent

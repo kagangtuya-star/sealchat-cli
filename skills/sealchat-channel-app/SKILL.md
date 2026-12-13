@@ -7,6 +7,8 @@ description: End-to-end workflow for creating, developing, headlessly testing, p
 
 Use this skill whenever building, modifying, testing, or deploying a SealChat Channel App.
 
+For cross-app work, read `channel-app-interop` in the docs catalog. Declare both imports and exports, request approval, and use `client.apps` or foreground `sealchat.apps`. Resolve by stable manifest ID; present `APP_AMBIGUOUS` candidates to the user. Never pick by array order. Use CAS for shared prefixes and keep the same request ID for the same write. Test multiple manifests with `sealchat app test <root> --workspace --json`.
+
 ## 1. Quick Workflow (Create → Test → Pack → Deploy)
 
 ```bash

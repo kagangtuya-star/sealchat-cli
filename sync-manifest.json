@@ -26,12 +26,20 @@
       "summary": "频道应用运行框架完整工程规范：Manifest v1、前后端能力、Goja 执行器、存储与资源边界。"
     },
     {
+      "id": "channel-app-interop",
+      "from": "doc/channel-app-interop.md",
+      "to": "docs/upstream/channel-app-interop.md",
+      "category": "channel-app",
+      "tags": ["channel-app", "interop", "rpc", "storage", "workspace", "mcp"],
+      "summary": "同世界跨应用调用、实例解析、授权、存储 CAS、事件、绑定及多应用联调。"
+    },
+    {
       "id": "mcp",
       "from": "doc/mcp.md",
       "to": "docs/upstream/mcp.md",
       "category": "mcp",
       "tags": ["mcp", "pat", "scopes", "upload", "channel-app", "workbench", "search"],
-      "summary": "SealChat 平台 MCP 接入、47 工具与 30 Scopes 权限表、multipart 上传与 CLI 部署闭环示例。"
+      "summary": "SealChat 平台 MCP 接入、49 工具与 34 Scopes 权限表、multipart 上传与 CLI 部署闭环示例。"
     },
     {
       "id": "mcp-channel-app-workbench",
