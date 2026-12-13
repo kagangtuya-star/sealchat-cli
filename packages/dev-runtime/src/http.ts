@@ -115,7 +115,7 @@ export function startDevHttpServer(options: DevHttpOptions): Promise<DevHttpServ
       } catch { return send(res, 400, 'INVALID_PARAMS') }
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'method not allowed')
-    const match = /^\/__attachments\/([a-f0-9]{32})$/.exec(url.pathname)
+    const match = /^\/(?:api\/v1\/attachment|__attachments)\/([a-f0-9]{32})$/.exec(url.pathname)
     if (match) {
       try {
         const asset = runtime.attachments?.read(match[1])

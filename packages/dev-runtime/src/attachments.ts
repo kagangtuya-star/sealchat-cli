@@ -62,7 +62,8 @@ export class DevAttachments {
     return rows
   }
   private view({ object, owner, creator, instanceId, ...row }: Row): EmbedAttachment {
-    return { ...row, url: `${this.base}/__attachments/${row.attachmentId}?v=${row.revision}` }
+    const version = row.revision > 1 ? `?v=${row.revision}` : ''
+    return { ...row, url: `${this.base}/api/v1/attachment/${row.attachmentId}${version}` }
   }
   inspect() {
     return this.rows().map(r => ({ ...this.view(r), creator: r.creator, instanceId: r.instanceId, owner: r.owner }))

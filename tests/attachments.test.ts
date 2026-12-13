@@ -31,6 +31,7 @@ test('SDK disk lifecycle, ownership, stale writes, restart, public read and GC',
   await assert.rejects(alice.uploadFile(file, { filename: '../escape' }), { code: 'INVALID_PARAMS' })
   const first = await alice.uploadFile(file)
   const second = await alice.uploadFile(file)
+  assert.equal(first.url, `${http.url}/api/v1/attachment/${first.attachmentId}`)
   assert.equal(await (await fetch(first.url)).text(), 'one')
   assert.equal((await fetch(`${http.url}/__devhost/upload`, { method: 'POST', body: file })).status, 403)
   assert.equal((await bob.get(first.attachmentId)).revision, 1)
@@ -42,6 +43,12 @@ test('SDK disk lifecycle, ownership, stale writes, restart, public read and GC',
   assert.notEqual((await alice.list({ cursor: page.nextCursor })).items[0].attachmentId, page.items[0].attachmentId)
   const replaced = await alice.replace(first.attachmentId, new Blob(['two'], { type: 'text/plain' }), { ifRevision: 1 })
   assert.equal(replaced.revision, 2)
+  assert.equal(replaced.url, `${first.url}?v=2`)
+  for (const url of [first.url, `${first.url}?v=1`, `${http.url}/__attachments/${first.attachmentId}?v=1`]) {
+    const response = await fetch(url)
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    assert.equal(await response.text(), 'two')
+  }
   assert.equal(replaced.attachmentId, first.attachmentId)
   assert.equal(await (await fetch(replaced.url)).text(), 'two')
   await assert.rejects(alice.delete(first.attachmentId, { ifRevision: 1 }), { code: 'REVISION_CONFLICT' })
