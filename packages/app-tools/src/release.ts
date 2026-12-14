@@ -101,13 +101,14 @@ function extractUrl(raw: unknown): string | undefined {
   return undefined
 }
 
-function readGitHubEventChangelog(): { body?: string; publishedAt?: string; prerelease?: boolean; htmlUrl?: string } {
+function readGitHubEventChangelog(repo: string, tag: string): { body?: string; publishedAt?: string; prerelease?: boolean; htmlUrl?: string } {
   const eventPath = process.env.GITHUB_EVENT_PATH
   if (!eventPath || !fs.existsSync(eventPath)) return {}
   try {
     const event = JSON.parse(fs.readFileSync(eventPath, 'utf8'))
     const release = event?.release
     if (!release || typeof release !== 'object') return {}
+    if (release.tag_name !== tag || normalizeGitHubRepo(event.repository?.full_name).toLowerCase() !== repo.toLowerCase()) return {}
     return {
       body: typeof release.body === 'string' ? release.body.trim() : undefined,
       publishedAt: typeof release.published_at === 'string' ? release.published_at : undefined,
@@ -172,7 +173,6 @@ export function generateReleaseManifest(
       ? pkg.sealchat.release
       : {}
 
-  const eventInfo = readGitHubEventChangelog()
   const version = (manifest.version || pkg.version || '').trim()
   if (!version) {
     throw new Error('manifest.json (or package.json) must declare a non-empty "version" before generating a release manifest')
@@ -187,6 +187,7 @@ export function generateReleaseManifest(
     `v${version.replace(/^v/i, '')}`
   ).trim()
 
+  const eventInfo = readGitHubEventChangelog(repo, tag)
   const downloadUrl = (
     options.downloadUrl ||
     (repo ? `https://github.com/${repo}/releases/download/${encodeURIComponent(tag)}/${encodeURIComponent(zipAssetName)}` : '')

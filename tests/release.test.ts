@@ -51,7 +51,7 @@ test('validateReleaseManifest accepts valid FVTT-style sealchat-app.json and rej
   )
 })
 
-test('generateReleaseManifest builds validated sealchat-app.json from packed app and package.json metadata', async () => {
+test('generateReleaseManifest builds validated sealchat-app.json from packed app and package.json metadata', async t => {
   const dir = path.join(tmp(), 'dice-app')
   createChannelApp({
     targetDir: dir,
@@ -94,10 +94,25 @@ test('generateReleaseManifest builds validated sealchat-app.json from packed app
   const built = await buildApp(dir, { logLevel: 'silent' })
   const packed = await packApp(built.outDir)
 
+  const previousEvent = process.env.GITHUB_EVENT_PATH
+  t.after(() => {
+    if (previousEvent === undefined) delete process.env.GITHUB_EVENT_PATH
+    else process.env.GITHUB_EVENT_PATH = previousEvent
+  })
+  const eventPath = path.join(dir, 'event.json')
+  process.env.GITHUB_EVENT_PATH = eventPath
+  const writeEvent = (repo: string, tag: string) => fs.writeFileSync(eventPath, JSON.stringify({
+    repository: { full_name: repo },
+    release: { tag_name: tag, html_url: `https://github.com/${repo}/releases/tag/${tag}`, body: 'Event notes' },
+  }))
+  const target = { zipPath: packed.zipPath, repo: 'acme/sealchat-dice-board', tag: 'v1.2.0' }
+  writeEvent(target.repo, target.tag)
+  assert.equal(generateReleaseManifest(dir, target).manifest.changelog, 'Event notes')
+  writeEvent(target.repo, 'v1.1.0')
+  assert.notEqual(generateReleaseManifest(dir, target).manifest.changelog, 'Event notes')
+  writeEvent('acme/cli', target.tag)
   const rel = generateReleaseManifest(dir, {
-    zipPath: packed.zipPath,
-    repo: 'acme/sealchat-dice-board',
-    tag: 'v1.2.0',
+    ...target,
     changelog: 'Added initiative tracker.',
   })
 

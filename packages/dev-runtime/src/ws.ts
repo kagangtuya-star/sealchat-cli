@@ -80,6 +80,8 @@ export function acceptWebSocket(request: IncomingMessage, socket: Duplex): DevSo
       return
     }
   })
+  // Upgraded HTTP sockets can remain half-open after a peer exits without a close frame.
+  socket.on('end', () => { if (!closed) socket.destroy() })
   socket.on('close', () => { if (!closed) { closed = true; ws.onClose?.() } })
   socket.on('error', () => socket.destroy())
   return ws
