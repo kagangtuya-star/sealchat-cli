@@ -21,6 +21,8 @@ import { type DevChannel, type DevInstance, type DevServer, type DevUser, type D
 import { BackendError } from './backend'
 import { attachmentCapability, validateAttachmentParams } from '../../sdk/src/attachments'
 import { MAX_ATTACHMENT } from './attachments'
+import { hostMethods } from '../../sdk/src/hostEvents'
+import { devHostRequest, resyncHost } from './hostResources'
 
 export type HostMessage = EmbedResponse | EmbedEvent
 export type HostSink = (message: HostMessage) => void
@@ -67,6 +69,7 @@ export class HostSession {
   storageSeq = 0
   closed = false
   readonly topics = new Set<string>()
+  readonly hostDomains = new Set<string>()
   private readonly seenEvents = new Set<string>()
   private readonly sink: HostSink
   // In-flight backend.call executions, cancelled when the session closes.
@@ -240,7 +243,9 @@ export class HostSession {
       if (method === name && !this.has(capability)) throw new DevRuntimeError('CAPABILITY_DENIED')
     }
     if (method.startsWith('characterCard.') && !this.has(method === 'characterCard.updateAttrs' ? 'characterCard.write' : 'characterCard.read')) throw new DevRuntimeError('CAPABILITY_DENIED')
-    if (CONTEXT_SENSITIVE(method) && request.contextVersion !== this.contextVersion) throw new DevRuntimeError('CONTEXT_CHANGED')
+    const host = hostMethods.has(method) || method === 'hostEvents.subscribe' || method === 'hostEvents.unsubscribe'
+    if ((host || CONTEXT_SENSITIVE(method)) && request.contextVersion !== this.contextVersion) throw new DevRuntimeError('CONTEXT_CHANGED')
+    if (host) return devHostRequest(this, method, p)
     const server = this.server
     const owner = this.instance.owner()
     const user = this.client.user.id
@@ -477,6 +482,7 @@ export class VirtualClient {
     this.connected = true
     this.sessions.forEach((session) => {
       session.emit('connection.changed', this.connectionState())
+      resyncHost(session)
       if (session.has('storage.read')) session.requestSnapshot()
     })
     this.server.notify()

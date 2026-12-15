@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-13T16:40:10.748Z",
-  "upstreamCommit": "ae3243bc6ba2ff6aff7bad4e184a8c5779141897",
+  "generatedAt": "2026-12-15T14:31:46.628Z",
+  "upstreamCommit": null,
   "docs": [
     {
       "id": "channel-app-readme",
@@ -1471,8 +1471,8 @@
       "summary": "Channel Embed API 开发指南：受控 iframe 嵌入应用、权限、存储与事件。",
       "file": "docs/upstream/channel-embed-api-developer-guide.md",
       "upstreamPath": "doc/channel-embed-api-developer-guide.md",
-      "bytes": 46666,
-      "lines": 964,
+      "bytes": 50978,
+      "lines": 1004,
       "headings": [
         {
           "level": 1,
@@ -1541,38 +1541,43 @@
         },
         {
           "level": 3,
-          "title": "瞬时事件",
+          "title": "宿主事件、便签、线索箱与在线通知",
           "line": 477
         },
         {
           "level": 3,
+          "title": "瞬时事件",
+          "line": 517
+        },
+        {
+          "level": 3,
           "title": "发送频道消息",
-          "line": 533
+          "line": 573
         },
         {
           "level": 3,
           "title": "受管附件",
-          "line": 558
+          "line": 598
         },
         {
           "level": 3,
           "title": "Client 通用方法",
-          "line": 608
+          "line": 648
         },
         {
           "level": 2,
           "title": "4. 错误处理",
-          "line": 621
+          "line": 661
         },
         {
           "level": 2,
           "title": "5. 最小 HTML 示例",
-          "line": 653
+          "line": 693
         },
         {
           "level": 2,
           "title": "6. 开发约定",
-          "line": 953
+          "line": 993
         }
       ]
     },
