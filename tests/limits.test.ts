@@ -19,12 +19,13 @@ const worker = `sealchat.rpc.handle('spin', (ctx, ms) => { const until = Date.no
 test('Node defaults, invalid fallback and deployment overrides match worker policy', () => {
   const defaults = defaultBackendLimits()
   assert.equal(defaults.maxSourceBytes, 5 << 20)
-  assert.equal(defaults.sliceBudgetMs, 800)
+  assert.equal(defaults.sliceBudgetMs, 2000)
+  assert.equal(defaults.sliceBurstMs, 3000)
   for (const value of [-1, 0, NaN, Infinity, 1.5, Number.MAX_SAFE_INTEGER]) {
     const invalid = Object.fromEntries(Object.keys(defaults).map(key => [key, value]))
     assert.deepEqual(normalizeBackendLimits(invalid), defaults)
   }
-  assert.deepEqual(normalizeBackendLimits({ sliceBudgetMs: 1200 }), { ...defaults, sliceBudgetMs: 1200 })
+  assert.deepEqual(normalizeBackendLimits({ sliceBudgetMs: 1200 }), { ...defaults, sliceBudgetMs: 1200, sliceBurstMs: 0 })
 })
 
 test('source and payload overrides cross former fixed caps in Node, pack and Goja', async () => {
@@ -75,6 +76,8 @@ test('continuous execution boundaries match Node and Goja under default and over
     for (const [limits, ms, code] of [
       [{}, 500, undefined],
       [{ sliceBudgetMs: 40 }, 200, 'TIMEOUT'],
+      [{ sliceBudgetMs: 40, sliceBurstMs: 300 }, 120, undefined],
+      [{ sliceBudgetMs: 40, sliceBurstMs: 60 }, 250, 'TIMEOUT'],
       [{ callTimeoutMs: 40 }, 200, 'TIMEOUT'],
       [{ sliceBudgetMs: 1500 }, 900, undefined],
     ] as Array<[Partial<BackendLimits>, number, string | undefined]>) {

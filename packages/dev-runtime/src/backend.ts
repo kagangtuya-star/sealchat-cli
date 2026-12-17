@@ -67,6 +67,7 @@ export const asBackendError = (error: unknown): BackendError => {
 
 export interface BackendLimits {
   sliceBudgetMs: number
+  sliceBurstMs: number
   initBudgetMs: number
   callTimeoutMs: number
   queueSize: number
@@ -85,12 +86,15 @@ export interface BackendLimits {
 
 // Same defaults as channelapp.DefaultLimits.
 export const defaultBackendLimits = (): BackendLimits => ({
-  sliceBudgetMs: 800, initBudgetMs: 2000, callTimeoutMs: 30_000, queueSize: 512, maxPending: 16, maxHostIO: 16,
+  sliceBudgetMs: 2000, sliceBurstMs: 3000, initBudgetMs: 2000, callTimeoutMs: 30_000, queueSize: 512, maxPending: 16, maxHostIO: 16,
   maxTimers: 32, maxSockets: 8, socketQueue: 128, maxSourceBytes: 5 << 20, maxPayloadBytes: 128 * 1024, maxCallStackSize: 2048, maxLogBytes: 4096,
 })
 
 export const normalizeBackendLimits = (input: Partial<BackendLimits> = {}): BackendLimits => {
   const limits = defaultBackendLimits()
+  // A legacy explicit slice limit is a hard cap until burst is configured.
+  if (Number.isSafeInteger(input.sliceBudgetMs) && input.sliceBudgetMs! > 0 && input.sliceBudgetMs! <= 0x7fffffff - 60_000)
+    limits.sliceBurstMs = 0
   for (const key of Object.keys(limits) as Array<keyof BackendLimits>) {
     const value = input[key]
     const max = key.endsWith('Ms') ? 0x7fffffff - 60_000 : 0x7fffffff - 4096
@@ -396,6 +400,8 @@ export class NodeBackendRuntime {
   private helpers!: Helpers
   private slot: (() => void) | null = null
   private inSlice = false
+  private burstSpent = 0
+  private lastSliceEnd = 0
   private initializing = false
   private faultErr: BackendError | null = null
   private readonly handlers = { rpc: new Map<string, Handler>(), events: new Map<string, Handler[]>(), rest: new Map<string, Handler>(), ws: new Map<string, WsHandlers>(), start: null as Handler | null }
@@ -505,8 +511,11 @@ export class NodeBackendRuntime {
     }
     this.inSlice = true
     this.slot = fn
-    const remaining = exec ? Math.max(1, exec.info.deadline - Date.now()) : budget
-    const run = () => this.trampoline.runInContext(this.context, { timeout: Math.min(budget, remaining) })
+    const started = performance.now()
+    this.burstSpent = Math.max(0, this.burstSpent - (started - this.lastSliceEnd) / 4)
+    const allowance = budget + Math.floor(this.limits.sliceBurstMs - this.burstSpent)
+    const remaining = exec ? Math.max(1, exec.info.deadline - Date.now()) : allowance
+    const run = () => this.trampoline.runInContext(this.context, { timeout: Math.min(allowance, remaining, 0x7fffffff) })
     try {
       if (exec) this.als.run(exec, run)
       else this.als.exit(run)
@@ -517,6 +526,8 @@ export class NodeBackendRuntime {
         this.faultErr = new BackendError('INTERNAL_ERROR', 'runtime fault')
       }
     } finally {
+      this.lastSliceEnd = performance.now()
+      this.burstSpent = Math.min(this.limits.sliceBurstMs, this.burstSpent + Math.max(0, this.lastSliceEnd - started - budget))
       this.slot = null
       this.inSlice = false
     }

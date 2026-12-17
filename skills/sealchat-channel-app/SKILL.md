@@ -69,7 +69,7 @@ npx @sealchat/cli app deploy apps/my-app \
 4. **Storage & Limits**:
    - Key ≤ 128 chars, single value ≤ 64 KiB, namespace ≤ 2 MiB / 256 docs. Use `ifRevision` for compare-and-set concurrency.
    - `events.publish` payload max is **16 KiB** per event — broadcast lightweight change notifications/deltas rather than full large state objects.
-   - Default Goja budget: 5 MiB source, 800 ms slice, 2000 ms init, 30 s call timeout, 128 KiB payload. Always sync remote budgets via `sealchat app sync-limits` when deploying to custom servers.
+   - Default Goja budget: 5 MiB source, 2000 ms base slice plus a shared 3000 ms burst reserve (1 ms restored per 4 ms outside JS), 2000 ms init, 30 s call timeout, 128 KiB payload. Always sync remote budgets via `sealchat app sync-limits` when deploying to custom servers.
 
 ## 3. Writing AI-Friendly Automated Tests (`dev/test-cases.json`)
 
