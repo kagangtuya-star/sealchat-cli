@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "syncedAt": "2026-12-15T14:31:46.634Z",
+  "syncedAt": "2026-12-20T03:37:50.527Z",
   "source": "mixed:local:sealchat",
   "upstreamCommit": null,
   "fileCount": 77,
@@ -12,7 +12,7 @@
     "docs/upstream/channel-app-interop.md": "1078d2915a5c6d1a7465ecfbf54a7d745662efc6fbe60b97255a0252bdcb1bb7",
     "docs/upstream/channel-app-release-guide.md": "471dace7620eb0bbe613648c2221bf24f0c2f23cb01409f440daeeacd465756e",
     "docs/upstream/channel-digest-push.md": "47acbdda8dddf3db0533b5f598de6b35925fb2a23739eeeed6fec4d071828b17",
-    "docs/upstream/channel-embed-api-developer-guide.md": "036ab44a1c43b76fa3d103c75fb9221848c6cfba1cdba10cfbc2da2ef4fd7362",
+    "docs/upstream/channel-embed-api-developer-guide.md": "27a76ae39411aff36f5756407b18708dad4061bb9016226995302619cecb9302",
     "docs/upstream/channel-workbench.md": "7fe3b98cd9e691660e12221a7c07e37ed7266ef518b770820a3ee7c6b3f2ced7",
     "docs/upstream/character-sheet-template-development.md": "86daef37c0581a85093df2780443e24de26c947333d9ddd26f000e3c2ab958ef",
     "docs/upstream/chat-skin.md": "300ed25fe7495dfbe96bb9b37d86bd5cae475e27689462f06c34af1d218623a9",

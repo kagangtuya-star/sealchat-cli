@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-15T14:31:46.628Z",
+  "generatedAt": "2026-12-20T03:37:50.525Z",
   "upstreamCommit": null,
   "docs": [
     {
@@ -1471,8 +1471,8 @@
       "summary": "Channel Embed API 开发指南：受控 iframe 嵌入应用、权限、存储与事件。",
       "file": "docs/upstream/channel-embed-api-developer-guide.md",
       "upstreamPath": "doc/channel-embed-api-developer-guide.md",
-      "bytes": 50978,
-      "lines": 1004,
+      "bytes": 51757,
+      "lines": 1009,
       "headings": [
         {
           "level": 1,
@@ -1497,87 +1497,87 @@
         {
           "level": 3,
           "title": "小剧场角色快照",
-          "line": 50
+          "line": 54
         },
         {
           "level": 3,
           "title": "2.1 内部接入",
-          "line": 75
+          "line": 79
         },
         {
           "level": 3,
           "title": "2.2 外部接入SDK",
-          "line": 132
+          "line": 136
         },
         {
           "level": 2,
           "title": "3. API 一览",
-          "line": 202
+          "line": 206
         },
         {
           "level": 3,
           "title": "上下文与账号",
-          "line": 204
+          "line": 208
         },
         {
           "level": 3,
           "title": "成员与角色",
-          "line": 243
+          "line": 247
         },
         {
           "level": 3,
           "title": "人物卡属性与人物卡快照",
-          "line": 276
+          "line": 281
         },
         {
           "level": 3,
           "title": "权限与连接",
-          "line": 344
+          "line": 349
         },
         {
           "level": 3,
           "title": "JSON Storage",
-          "line": 405
+          "line": 410
         },
         {
           "level": 3,
           "title": "宿主事件、便签、线索箱与在线通知",
-          "line": 477
+          "line": 482
         },
         {
           "level": 3,
           "title": "瞬时事件",
-          "line": 517
+          "line": 522
         },
         {
           "level": 3,
           "title": "发送频道消息",
-          "line": 573
+          "line": 578
         },
         {
           "level": 3,
           "title": "受管附件",
-          "line": 598
+          "line": 603
         },
         {
           "level": 3,
           "title": "Client 通用方法",
-          "line": 648
+          "line": 653
         },
         {
           "level": 2,
           "title": "4. 错误处理",
-          "line": 661
+          "line": 666
         },
         {
           "level": 2,
           "title": "5. 最小 HTML 示例",
-          "line": 693
+          "line": 698
         },
         {
           "level": 2,
           "title": "6. 开发约定",
-          "line": 993
+          "line": 998
         }
       ]
     },

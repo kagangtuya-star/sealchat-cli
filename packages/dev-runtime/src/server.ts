@@ -669,6 +669,21 @@ export class DevServer {
     }
     const message: DevMessage = { id: randomEmbedId('msg'), channelId: client.channelId, userId: client.user.id, identityId, text, icMode: (input.icMode as 'ic' | 'ooc') || 'ic', viaInstanceId: input.viaInstanceId, at: this.scheduler.now() }
     this.messages.push(message)
+    const identity = client.user.identities.find(item => item.id === identityId)
+    if (identity && message.icMode === 'ic') {
+      for (const peer of this.clients) {
+        if (!peer.connected || peer.world !== client.world || peer.channelId !== message.channelId) continue
+        for (const session of peer.sessions) {
+          if (!session.dialogueIds.has(identity.id) || !session.has('theater.dialogue.subscribe')) continue
+          session.emit('theater.dialogue.created', {
+            messageId: message.id, sourceChannelId: message.channelId, createdAt: message.at,
+            icMode: message.icMode, contentText: text, isWhisper: false, isDeleted: false, isArchived: false,
+            actor: { userId: client.user.id, identityId: identity.id, displayName: identity.displayName,
+              variantId: null, sharedIdentityId: null, color: identity.color || '' },
+          })
+        }
+      }
+    }
     this.record({ dir: 'message', clientId: client.id, instanceId: input.viaInstanceId })
     this.notify()
     this.dispatchBackendEvent(client.world, message.channelId, 'message.created', {

@@ -22,6 +22,7 @@ import { BackendError } from './backend'
 import { attachmentCapability, validateAttachmentParams } from '../../sdk/src/attachments'
 import { MAX_ATTACHMENT } from './attachments'
 import { hostMethods } from '../../sdk/src/hostEvents'
+import { dialogueIdentities } from '../../sdk/src/dialogue'
 import { devHostRequest, resyncHost } from './hostResources'
 
 export type HostMessage = EmbedResponse | EmbedEvent
@@ -70,6 +71,7 @@ export class HostSession {
   closed = false
   readonly topics = new Set<string>()
   readonly hostDomains = new Set<string>()
+  dialogueIds = new Set<string>()
   private readonly seenEvents = new Set<string>()
   private readonly sink: HostSink
   // In-flight backend.call executions, cancelled when the session closes.
@@ -264,6 +266,34 @@ export class HostSession {
         throw new DevRuntimeError('INVALID_PARAMS', 'scope')
       }
       case 'characters.list': this.need('characters.read'); return this.client.identities()
+      case 'characters.listRoster': {
+        this.need('characters.read')
+        this.need('members.read')
+        if (Object.keys(p).length) throw new DevRuntimeError('INVALID_PARAMS')
+        const roster = new Map(this.client.identities().map(({ id, displayName, color }) =>
+          [id, { identityId: id, displayName, color, isMine: true }]))
+        // The dev host uses the first identity as the connected member's active snapshot.
+        for (const peer of server.clients) {
+          if (!peer.connected || peer.world !== this.client.world || peer.channelId !== this.channelId) continue
+          const active = peer.user.identities[0]
+          if (active && !roster.has(active.id)) roster.set(active.id, {
+            identityId: active.id, displayName: active.displayName, color: active.color, isMine: false,
+          })
+        }
+        return [...roster.values()]
+      }
+      case 'theater.dialogue.subscribe':
+      case 'theater.dialogue.subscribeMany': {
+        this.need('theater.dialogue.subscribe')
+        const many = method === 'theater.dialogue.subscribeMany'
+        const identityIds = dialogueIdentities(p, many)
+        this.dialogueIds = new Set(identityIds)
+        return many ? { identityIds } : { identityId: identityIds[0] }
+      }
+      case 'theater.dialogue.unsubscribe':
+        this.need('theater.dialogue.subscribe')
+        this.dialogueIds.clear()
+        return null
       case 'characters.getCurrent': this.need('characters.read'); return this.client.identities()[0] || null
       case 'storage.get': return server.storage.get(owner, p.key)
       case 'storage.list': return server.storage.list(owner, p.prefix ?? '', p.cursor ?? '', p.limit ?? 256)
@@ -348,6 +378,7 @@ export class HostSession {
   // the events the app may read.
   contextChanged() {
     if (this.closed) return
+    if (!this.has('theater.dialogue.subscribe')) this.dialogueIds.clear()
     this.contextVersion++
     if (this.has('context.read')) {
       this.emit('context.changed', this.context())
