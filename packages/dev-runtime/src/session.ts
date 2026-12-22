@@ -260,6 +260,11 @@ export class HostSession {
       case 'permissions.getCurrent': this.need('permissions.read'); return this.context().permissions
       case 'members.list': {
         this.need('members.read')
+        if (p.scope === 'world-members') {
+          if (!['owner', 'admin'].includes(this.client.role() || '')) throw new DevRuntimeError('PERMISSION_DENIED')
+          const world = this.client.world
+          return world.members().filter(({ userId }) => world.role(userId) !== 'spectator')
+        }
         if (p.scope === 'world-admins') { this.need('world.admins.read'); return this.client.world.admins() }
         if (p.scope === 'online') return server.onlineMembers(this.client.world, this.channelId)
         if (p.scope === 'guild') return this.client.world.members()
