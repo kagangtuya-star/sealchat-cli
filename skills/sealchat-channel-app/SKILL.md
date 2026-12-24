@@ -54,6 +54,8 @@ npx @sealchat/cli app deploy apps/my-app \
    - Never import `node:*` modules or rely on parent DOM / main-site cookies / `localStorage`.
    - Import the SDK from `@sealchat/channel-app-sdk` (resolved automatically by `@sealchat/cli`).
    - For image uploads, prefer `client.attachments.uploadImage(file)` (`attachments.upload` capability, returns persistent attachment URL) rather than storing base64 images inside Storage (64 KiB/key budget).
+   - The host may present the page transparent, frameless, display-only or with bleed (iframe viewport larger than its logical window). Keep the main UI inside `SealChatEmbed.viewport.get().safeArea` (or `var(--sc-safe-left, 0px)` / `--sc-safe-top` / `--sc-safe-width` / `--sc-safe-height`, always with fallbacks); only decoration may paint outside. Subscribe with `SealChatEmbed.viewport.onChanged(cb)`. For transparency, leave `html, body` unpainted and do not declare a dark-only `color-scheme`.
+   - Optional `frontend.presentation` (`background`, `chrome`, `bleedPercent`, `interaction`) is the author's recommendation. Older SealChat servers reject unknown manifest fields, so omit it when the package must install there.
    - Hash routing (`#/page`) works; arbitrary History API paths do not.
 
 3. **Backend Worker Rules (`backend/worker.ts` → bundled `backend/worker.js`)**:
