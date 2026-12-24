@@ -31,6 +31,7 @@ For local Channel App development and testing, prefer Node.js v24.15.0. Check `n
 | Design a World Theater room & dialogue box | `.agents/skills/sealchat-theater-room/SKILL.md` |
 | Design a UI Customization Package (world/platform theme) | `.agents/skills/sealchat-ui-theme-design/SKILL.md` |
 | Design a LOG Layout Style package | `.agents/skills/log-layout-style-designer/SKILL.md` |
+| Create an inline or stage text effect template | `.agents/skills/sealchat-text-effect/SKILL.md` |
 
 ## Standard Channel App Loop
 

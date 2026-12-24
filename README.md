@@ -98,8 +98,8 @@ npx @sealchat/cli app init-release .
 ## 发现式文档与 AI 友好架构
 
 - **Tier 0 路由入口**：根目录与初始化工作区均提供精简的 [AGENTS.md](./AGENTS.md) 与 [CLAUDE.md](./CLAUDE.md)，引导 Agent 按任务路由，绝不一次性塞入数百 KB 文档。
-- **Tier 1 领域技能**：内置 5 套标准 `SKILL.md` 技能包（`sealchat-channel-app`、`sealchat-mcp-cli`、`sealchat-theater-room`、`sealchat-ui-theme-design`、`log-layout-style-designer`）。
-- **Tier 2 按需切片参考**：18 份上游开发文档镜像位于 `docs/upstream/`，配 `docs/catalog.json` 索引，支持通过 `sealchat docs read <id> --section "<标题>"` 仅拉取所需章节。
+- **Tier 1 领域技能**：内置 6 套标准 `SKILL.md` 技能包（`sealchat-channel-app`、`sealchat-mcp-cli`、`sealchat-theater-room`、`sealchat-ui-theme-design`、`log-layout-style-designer`、`sealchat-text-effect`）。
+- **Tier 2 按需切片参考**：上游开发文档镜像位于 `docs/upstream/`，配 `docs/catalog.json` 索引。例如 `sealchat docs read text-effect --section "CSS 规则"` 只读取文字特效指南的 CSS 章节。
 
 ## 从上游 SealChat 同步更新
 

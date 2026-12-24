@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-20T03:37:50.525Z",
+  "generatedAt": "2026-12-24T16:15:47.394Z",
   "upstreamCommit": null,
   "docs": [
     {
@@ -1989,6 +1989,76 @@
           "level": 2,
           "title": "11. 给 AI 的短提示",
           "line": 397
+        }
+      ]
+    },
+    {
+      "id": "text-effect",
+      "title": "SealChat 文字特效模板开发指南",
+      "category": "theme",
+      "tags": [
+        "text-effect",
+        "sealchat-text-effect",
+        "inline",
+        "stage",
+        "css",
+        "javascript"
+      ],
+      "summary": "文字特效模板开发指南：富文本选段与演出大字的 JSON 导入格式、CSS 规则、脚本生命周期及完整示例。",
+      "file": "docs/upstream/text-effect-guide.md",
+      "upstreamPath": "doc/text-effect-guide.md",
+      "bytes": 8981,
+      "lines": 156,
+      "headings": [
+        {
+          "level": 1,
+          "title": "SealChat 文字特效模板开发指南",
+          "line": 1
+        },
+        {
+          "level": 2,
+          "title": "1. 选择类型",
+          "line": 5
+        },
+        {
+          "level": 2,
+          "title": "2. JSON 格式",
+          "line": 14
+        },
+        {
+          "level": 2,
+          "title": "3. CSS 规则",
+          "line": 44
+        },
+        {
+          "level": 2,
+          "title": "4. JavaScript 规则",
+          "line": 64
+        },
+        {
+          "level": 2,
+          "title": "5. 与内置效果的关系",
+          "line": 91
+        },
+        {
+          "level": 2,
+          "title": "6. 安全、兼容与性能",
+          "line": 98
+        },
+        {
+          "level": 2,
+          "title": "7. 完整示例：纯 CSS 的 inline",
+          "line": 107
+        },
+        {
+          "level": 2,
+          "title": "8. 完整示例：CSS + JavaScript 的 stage",
+          "line": 126
+        },
+        {
+          "level": 2,
+          "title": "9. 可直接使用的提示词",
+          "line": 145
         }
       ]
     },

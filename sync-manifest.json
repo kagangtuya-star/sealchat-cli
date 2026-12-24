@@ -4,6 +4,7 @@
   "githubRepo": "sealdice/sealchat",
   "githubRef": "main",
   "skills": [
+    { "id": "sealchat-text-effect", "from": "doc/skills/sealchat-text-effect", "to": "skills/sealchat-text-effect" },
     { "id": "log-layout-style-designer", "from": "doc/skills/log-layout-style-designer", "to": "skills/log-layout-style-designer" },
     { "id": "sealchat-theater-room", "from": "doc/skills/skills sealchat-theater-room", "to": "skills/sealchat-theater-room" },
     { "id": "sealchat-ui-theme-design", "from": "doc/skills/skills sealchat-ui-theme-design", "to": "skills/sealchat-ui-theme-design" }
@@ -112,6 +113,14 @@
       "category": "theme",
       "tags": ["log", "style", "css", "zip", "export"],
       "summary": "LOG 排版样式包开发指南：模板绑定、CSS 白名单与 ZIP 规范。"
+    },
+    {
+      "id": "text-effect",
+      "from": "doc/text-effect-guide.md",
+      "to": "docs/upstream/text-effect-guide.md",
+      "category": "theme",
+      "tags": ["text-effect", "sealchat-text-effect", "inline", "stage", "css", "javascript"],
+      "summary": "文字特效模板开发指南：富文本选段与演出大字的 JSON 导入格式、CSS 规则、脚本生命周期及完整示例。"
     },
     {
       "id": "chat-skin",

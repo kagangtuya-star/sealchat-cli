@@ -29,6 +29,7 @@ For local Channel App development and testing, prefer Node.js v24.15.0. Check `n
 | Design a **World Theater room / iForm stage / dialogue box** | [skills/sealchat-theater-room/SKILL.md](skills/sealchat-theater-room/SKILL.md) | `channel-embed-api`, `theater-dialog-module` |
 | Design a **UI Customization Package** (world skin / theme) | [skills/sealchat-ui-theme-design/SKILL.md](skills/sealchat-ui-theme-design/SKILL.md) | `ui-customization-package` |
 | Design a **LOG Layout Style** theme package | [skills/log-layout-style-designer/SKILL.md](skills/log-layout-style-designer/SKILL.md) | `log-layout-style` |
+| Create an **inline or stage text effect** template | [skills/sealchat-text-effect/SKILL.md](skills/sealchat-text-effect/SKILL.md) | `text-effect` |
 | Build a **Character Sheet template / Chat Skin / Connect / Bridge / Webhook** | Run `sealchat docs index` | `character-sheet-template`, `chat-skin`, `sealchat-connect`, `sealchat-bridge-api`, `sealchat-webhook-api`, `bot-interaction` |
 
 ## Repo Maintenance Commands (When Developing `@sealchat/cli` Itself)

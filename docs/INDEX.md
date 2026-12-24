@@ -5,7 +5,7 @@
 推荐使用 CLI 增量检索：
 
 ```bash
-sealchat docs index                      # 列出全部 18 份开发文档（一行摘要）
+sealchat docs index                      # 列出全部开发文档（一行摘要）
 sealchat docs search <关键词>             # 按标题/标签/章节标题检索
 sealchat docs read <docId>               # 只看大纲（L行号 + 标题）
 sealchat docs read <docId> --section "标题"  # 只读取单个章节
@@ -39,6 +39,7 @@ sealchat docs skills                     # 列出全部内置 Agent Skills
 - `ui-customization-package`：UI 自定义包（世界皮肤/平台换肤）→ `skills/sealchat-ui-theme-design/SKILL.md`
 - `log-layout-style`：LOG 排版样式包 → `skills/log-layout-style-designer/SKILL.md`
 - `chat-skin`：聊天装扮（Chat Skin）
+- `text-effect`：文字特效模板（正文选段与演出大字）→ `skills/sealchat-text-effect/SKILL.md`
 
 ### 5. 外部系统集成
 - `sealchat-connect`：独立网站复用 SealChat 登录态

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "syncedAt": "2026-12-20T03:37:50.527Z",
+  "syncedAt": "2026-12-24T16:15:47.402Z",
   "source": "mixed:local:sealchat",
   "upstreamCommit": null,
-  "fileCount": 77,
+  "fileCount": 79,
   "files": {
     "docs/upstream/agent-crawl-guide.md": "e860e6eb7459e393a317d22bc8e5cbe02ddd93690334eb67bee5db124d63d689",
     "docs/upstream/bot-interaction.md": "890b955aa09e7370be2de4307864a663e87c431d7023d2f72565598c34493b14",
@@ -22,6 +22,7 @@
     "docs/upstream/sealchat-bridge-api.md": "8211ebe8ad66638349f8e92dd5073ff66bf175c45ea94ebd38692927a3683803",
     "docs/upstream/sealchat-connect.md": "8d2682c808901de29b4f15154a7a4f62f6d5df8bf1960dadc030016b4f86af7a",
     "docs/upstream/sealchat-webhook-api.md": "2c0d11099f55847203c5aa6d513a88302730ddd66805467582528ace0748956d",
+    "docs/upstream/text-effect-guide.md": "4c8a3dba0a0858623af6a5b10356ee2525c0c9b564789388f0f3099a38b553b2",
     "docs/upstream/theater-dialog-module-design.md": "33c3523bb2d3c6abe9c33b0682fd364d154f8c802488648d59479b547e10fe3e",
     "docs/upstream/theater-mcp.md": "e517f4afb49942beaf86b7556bd36b9bed240c997361c8cee5038b204cb36549",
     "docs/upstream/ui-customization-package-development-guide.md": "8c76ec3bc2d6c891bdad5e5f574fa497639e333fc61aeb924de9e767f716873c",
@@ -30,6 +31,7 @@
     "skills/log-layout-style-designer/references/pitfalls-and-runtime.md": "06e99e4aaa94baeab3fa92dec070e65b9fae9fe92c0212763a2cb147b03afcac",
     "skills/log-layout-style-designer/scripts/pack_style_zip.py": "23f05de8cc1a554d6e271a5e6cac120176a44385f60f51a055c4b6f0c99954f0",
     "skills/log-layout-style-designer/SKILL.md": "4ce9c1cce8dd030402fce18baa691adeb926664d40e90a2d273c5f51643bd397",
+    "skills/sealchat-text-effect/SKILL.md": "35eceb7e00300ed7986e9ad0cefbb90d4f3095cb46cd495e1002a8843e189e21",
     "skills/sealchat-theater-room/examples/paradise/01-opening.html": "e655ab36782171cf975e3775309e24e2350282af61362c24a7d4e80dbf9a5373",
     "skills/sealchat-theater-room/examples/paradise/02-stage-day.html": "4f4e5588756318e3039c749411514ae10b9e042f16a01f2358099bb7884866bf",
     "skills/sealchat-theater-room/examples/paradise/03-stage-night.html": "31f5e98121e90ff0338a72a469c72e6cd04e5343109e8ec35720b25505699d6c",
