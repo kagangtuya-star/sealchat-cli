@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { readPreference, savePreference, zooms } from './viewport'
 import ClientPane from './ClientPane.vue'
 import ProtocolInspector from './ProtocolInspector.vue'
 import AttachmentInspector from './AttachmentInspector.vue'
@@ -12,6 +13,10 @@ const newRole = ref('member')
 const error = ref('')
 const query = new URLSearchParams(location.search)
 const singleClient = query.get('client')
+const layouts = { stack: '纵向', double: '双列', triple: '三列', auto: '自动' }
+const storedLayout = readPreference('layout')
+const layout = ref(storedLayout && Object.hasOwn(layouts, storedLayout) ? storedLayout : 'stack')
+watch(layout, value => savePreference('layout', value))
 const clients = computed(() => (link.state?.clients || []).filter(client => singleClient === null || client.id === singleClient))
 if (singleClient !== null) document.title = `${singleClient} · Channel App Dev Host`
 
@@ -41,6 +46,7 @@ onMounted(connectLink)
     </template>
   </header>
   <main>
+    <datalist id="zoom-steps"><option v-for="z in zooms" :key="z" :value="z">{{ z }}%</option></datalist>
     <section v-if="singleClient === null" class="card">
       <div class="row">
         <strong>添加客户端</strong>
@@ -63,7 +69,10 @@ onMounted(connectLink)
         </label>
       </div>
     </section>
-    <div class="panes">
+    <div v-if="singleClient === null" class="segments layouts" role="group" aria-label="客户端布局">
+      <button v-for="(label, id) in layouts" :key="id" :aria-pressed="layout === id" @click="layout = id">{{ label }}</button>
+    </div>
+    <div class="panes" :class="singleClient === null ? layout : 'stack'">
       <ClientPane v-for="client in clients" :key="client.id" :client="client" :standalone="singleClient !== null" :initial-instance="query.get('instance') || ''" />
       <p v-if="link.state && singleClient !== null && !clients.length">客户端不存在或已移除。</p>
     </div>

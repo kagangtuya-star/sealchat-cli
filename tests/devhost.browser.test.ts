@@ -184,10 +184,71 @@ test('three real iframes share Dev Runtime state through the SDK protocol', { sk
       const { sessionId } = await browser.send('Target.attachToTarget', { targetId: popup.targetId, flatten: true })
       const { result } = await browser.send('Runtime.evaluate', { expression: `Array.from(document.querySelectorAll('[data-client]'), e => e.dataset.client)`, returnByValue: true }, sessionId)
       assert.deepEqual(result.value, ['alice'])
+      const inherited = await browser.send('Runtime.evaluate', {
+        expression: `document.querySelector('[aria-label="应用缩放"]').value`, returnByValue: true,
+      }, sessionId)
+      assert.equal(inherited.result.value, '150')
     } finally {
       await browser.send('Target.closeTarget', { targetId: popup.targetId })
     }
     await waitFor(async () => client('alice').sessions.size === before.length, 'popup session released')
+  })
+
+  await t.test('device previews resize independently without replacing SDK sessions', async () => {
+    const before = [...client('alice').sessions.keys()]
+    const alice = (await frameOf('alice'))!.context
+    const dimensions = () => browser.evaluate(alice, '[innerWidth, innerHeight]')
+    const act = (code: string) => browser.evaluateInPage(`(async () => {
+      const pane = document.querySelector('[data-client="alice"]')
+      const get = label => pane.querySelector('[aria-label="' + label + '"]')
+      const change = (label, value) => {
+        const input = get(label)
+        input.value = value
+        input.dispatchEvent(new Event('change'))
+      }
+      const button = text => [...document.querySelectorAll('button')].find(b => b.textContent === text)
+      ${code}
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    })()`)
+    await act(`button('手机').click()`)
+    assert.deepEqual(await dimensions(), [390, 844])
+    await act(`change('预览缩放', '50')`)
+    assert.deepEqual(await dimensions(), [390, 844])
+    assert.equal(await browser.evaluateInPage(`document.querySelector('.pane iframe').getBoundingClientRect().width`), 195)
+    const point = await browser.evaluateInPage(`(() => {
+      const handle = document.querySelector('.handle.right')
+      handle.scrollIntoView({ block: 'center' })
+      const rect = handle.getBoundingClientRect()
+      return { x: rect.x + 6, y: rect.y + rect.height / 2 }
+    })()`)
+    for (const [type, dx] of [['mousePressed', 0], ['mouseMoved', 20], ['mouseReleased', 20]] as const) {
+      await browser.send('Input.dispatchMouseEvent', {
+        type, x: point.x + dx, y: point.y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1,
+      }, browser.pageSession)
+    }
+    assert.deepEqual(await dimensions(), [430, 844])
+    await act(`change('锁定比例', '9:16'); change('快捷断点', '375')`)
+    assert.deepEqual(await dimensions(), [375, 667])
+    await act(`get('旋转视口').click(); button('三列').click()`)
+    assert.deepEqual(await dimensions(), [667, 375])
+    await act(`get('最大化').click()`)
+    assert.deepEqual(await dimensions(), [667, 375])
+    await act(`get('还原窗口').click(); button('桌面').click()`)
+    assert.deepEqual(await dimensions(), [1440, 900])
+    await act(`button('手机').click()`)
+    assert.deepEqual(await dimensions(), [667, 375])
+    for (const width of [1440, 360]) {
+      await browser.send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false }, browser.pageSession)
+      await act('')
+      const columns = await browser.evaluateInPage(`getComputedStyle(document.querySelector('.panes')).gridTemplateColumns.split(' ').length`)
+      assert.equal(columns, width === 1440 ? 3 : 1)
+      assert.equal(await browser.evaluateInPage(`document.querySelector('.pane').scrollWidth <= document.querySelector('.pane').clientWidth`), true)
+      assert.deepEqual(await dimensions(), [667, 375])
+    }
+    await browser.send('Emulation.clearDeviceMetricsOverride', {}, browser.pageSession)
+    assert.equal(await browser.evaluateInPage(`document.querySelectorAll('.frame-viewport.fixed').length`), 1)
+    assert.deepEqual([...client('alice').sessions.keys()], before)
+    await act(`button('纵向').click(); button('响应式').click()`)
   })
 
   await t.test('three independent Chrome profiles observe the same write after a client reload', async () => {

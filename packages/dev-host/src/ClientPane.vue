@@ -2,6 +2,7 @@
 // One virtual client: a real sandboxed iframe running the app, bridged with
 // the same handshake + MessagePort protocol SealChat's Embed Host uses.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import DeviceViewport from './DeviceViewport.vue'
 import { isEmbedHandshakeRequest } from '../../sdk/src/protocol'
 import { appEntryFor, bindSession, call, link, send, type RuntimeState } from './devLink'
 
@@ -15,7 +16,8 @@ const world = computed(() => link.state?.worlds.find((item) => item.id === props
 const instances = computed(() => (world.value?.instances || []).filter((item) => item.scope === 'world' || item.channelId === props.client.channelId))
 const instanceId = ref(props.initialInstance)
 const appEntryUrl = computed(() => appEntryFor(instances.value.find(item => item.id === instanceId.value)?.appId || ''))
-const zoom = ref(100)
+const maximized = ref(false)
+watch(instanceId, () => { maximized.value = false })
 const localSessionId = ref('')
 const session = computed(() => props.client.sessions.find((item) => item.id === localSessionId.value))
 const popupHref = computed(() => `?${new URLSearchParams({ client: props.client.id, instance: instanceId.value })}`)
@@ -78,19 +80,14 @@ onBeforeUnmount(() => { window.removeEventListener('message', onMessage); unbind
 </script>
 
 <template>
-  <section class="pane" :data-client="client.id" :aria-label="`${client.displayName} 客户端`">
+  <section class="pane" :class="{ maximized }" :data-client="client.id" :aria-label="`${client.displayName} 客户端`" @keydown.esc="maximized = false">
     <header>
       <strong>{{ client.displayName }}</strong>
       <span class="tag">{{ client.role || '非成员' }}</span>
       <span class="tag" :class="{ bad: !client.connected }">{{ client.connected ? '在线' : '断开' }}</span>
       <span v-if="!client.canSend" class="tag muted">只读</span>
       <span class="muted">{{ client.id }}</span>
-      <div class="viewport-tools">
-        <label>缩放 <input v-model.number="zoom" type="range" min="50" max="200" step="5" aria-label="应用缩放"></label>
-        <output>{{ zoom }}%</output>
-        <button type="button" title="恢复 100%" aria-label="重置缩放" @click="zoom = 100">1:1</button>
-        <a v-if="!standalone" :href="popupHref" target="_blank" rel="noopener" :aria-label="`弹出 ${client.displayName}`">弹出窗口 ↗</a>
-      </div>
+      <a v-if="!standalone && !instanceId" :href="popupHref" target="_blank" rel="noopener">弹出窗口 ↗</a>
     </header>
     <div class="row">
       <label>频道
@@ -115,7 +112,8 @@ onBeforeUnmount(() => { window.removeEventListener('message', onMessage); unbind
     <div class="row muted">
       session {{ session?.id?.slice(-8) || '—' }} · contextVersion {{ session?.contextVersion ?? '—' }} · seq {{ session?.storageSeq ?? '—' }}
     </div>
-    <div v-if="instanceId" class="frame-viewport" :style="{ '--scale': zoom / 100 }">
+    <DeviceViewport v-if="instanceId" :client-id="client.id" :name="client.displayName"
+      :popup="standalone ? '' : popupHref" :maximized="maximized" @maximize="maximized = !maximized">
       <iframe
       :key="`${client.id}:${client.channelId}:${instanceId}:${generation}`"
       ref="frame"
@@ -124,7 +122,7 @@ onBeforeUnmount(() => { window.removeEventListener('message', onMessage); unbind
       referrerpolicy="no-referrer"
       :title="`${client.displayName} app`"
       />
-    </div>
+    </DeviceViewport>
     <p v-else class="muted">此频道没有可用实例</p>
     <form class="row" @submit.prevent="sendChat">
       <select v-model="chatMode"><option value="ic">场内</option><option value="ooc">场外</option></select>
